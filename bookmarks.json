@@ -1,0 +1,32 @@
+[
+  {
+    "label": "GitHub",
+    "url": "https://github.com",
+    "category": "Development"
+  },
+  {
+    "label": "YouTube",
+    "url": "https://youtube.com",
+    "category": "Media"
+  },
+  {
+    "label": "Gmail",
+    "url": "https://mail.google.com",
+    "category": "Productivity"
+  },
+  {
+    "label": "Reddit",
+    "url": "https://reddit.com",
+    "category": "Social"
+  },
+  {
+    "label": "X / Twitter",
+    "url": "https://x.com",
+    "category": "Social"
+  },
+  {
+    "label": "ChatGPT",
+    "url": "https://chatgpt.com",
+    "category": "AI"
+  }
+]

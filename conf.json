@@ -1,0 +1,118 @@
+{
+  "theme": "dark",
+  "accentColor": "#00f0ff",
+  "shape": "rounded",
+  "background": {
+    "type": "preset",
+    "value": "cyber-1",
+    "url": "wallpaper/cyber-1.svg",
+    "blur": 2
+  },
+  "gridCols": 6,
+  "gridRows": 4,
+  "nextId": 10,
+  "widgets": [
+    {
+      "id": 1,
+      "type": "clock",
+      "col": 0,
+      "row": 0,
+      "w": 2,
+      "h": 1,
+      "shape": "rounded",
+      "data": {
+        "mode": "digital"
+      }
+    },
+    {
+      "id": 2,
+      "type": "date",
+      "col": 2,
+      "row": 0,
+      "w": 2,
+      "h": 1,
+      "shape": "rounded",
+      "data": {}
+    },
+    {
+      "id": 3,
+      "type": "weather",
+      "col": 4,
+      "row": 0,
+      "w": 2,
+      "h": 1,
+      "shape": "rounded",
+      "data": {
+        "temp": "24°C",
+        "condition": "Sunny",
+        "city": "San Francisco"
+      }
+    },
+    {
+      "id": 4,
+      "type": "search",
+      "col": 0,
+      "row": 1,
+      "w": 4,
+      "h": 1,
+      "shape": "rounded",
+      "data": {
+        "engine": "google"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stats",
+      "col": 4,
+      "row": 1,
+      "w": 2,
+      "h": 2,
+      "shape": "rounded",
+      "data": {}
+    },
+    {
+      "id": 6,
+      "type": "links",
+      "col": 0,
+      "row": 2,
+      "w": 4,
+      "h": 1,
+      "shape": "rounded",
+      "data": {}
+    },
+    {
+      "id": 7,
+      "type": "notes",
+      "col": 0,
+      "row": 3,
+      "w": 3,
+      "h": 1,
+      "shape": "rounded",
+      "data": {
+        "notes": [
+          {
+            "text": "Press Ctrl+K to open Command Palette 🚀",
+            "done": true
+          },
+          {
+            "text": "Customize widgets & accent colors in Settings ⚙️",
+            "done": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "type": "quote",
+      "col": 3,
+      "row": 3,
+      "w": 3,
+      "h": 1,
+      "shape": "rounded",
+      "data": {
+        "text": "Focus on being productive instead of busy.",
+        "author": "Tim Ferriss"
+      }
+    }
+  ]
+}

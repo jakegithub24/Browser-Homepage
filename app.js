@@ -1,0 +1,1868 @@
+        /* ============================================
+   FutureLab · Grid Dashboard App
+   ============================================ */
+
+        (function () {
+            'use strict';
+
+            // ============================================================
+            //  STATE
+            // ============================================================
+            const state = {
+                widgets: [],
+                background: { type: 'preset', value: 'cyber-1', url: '', blur: 2 },
+                theme: 'dark',
+                accentColor: '#00f0ff',
+                shape: 'rounded',
+                editing: false,
+                nextId: 1,
+                bgInterval: null,
+                gridCols: 6,
+                gridRows: 4,
+                cellSize: 140,
+                gap: 12,
+                padding: 20,
+            };
+
+            let dragState = null;
+            let resizeState = null;
+
+            // ============================================================
+            //  PRESETS & CONSTANTS
+            // ============================================================
+            const BG_PRESETS = [
+                { id: 'cyber-1', label: 'Cyber 1', url: 'wallpaper/cyber-1.svg' },
+                { id: 'cyber-2', label: 'Cyber 2', url: 'wallpaper/cyber-2.svg' },
+                { id: 'cyber-3', label: 'Neon', url: 'wallpaper/neon.svg' },
+                { id: 'cyber-4', label: 'Grid', url: 'wallpaper/grid.svg' },
+                { id: 'dark-1', label: 'Dark', url: 'wallpaper/dark.svg' },
+                { id: 'space', label: 'Space', url: 'wallpaper/space.svg' },
+            ];
+
+            const SEARCH_ENGINES = {
+                google: { label: 'Google', url: 'https://www.google.com/search?q=' },
+                wikipedia: { label: 'Wikipedia', url: 'https://en.wikipedia.org/w/index.php?search=' },
+                duckduckgo: { label: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' },
+                bing: { label: 'Bing', url: 'https://www.bing.com/search?q=' },
+                github: { label: 'GitHub', url: 'https://github.com/search?q=' },
+                youtube: { label: 'YouTube', url: 'https://www.youtube.com/results?search_query=' },
+                reddit: { label: 'Reddit', url: 'https://www.reddit.com/search/?q=' },
+                chatgpt: { label: 'ChatGPT', url: 'https://chatgpt.com/?q=' },
+            };
+
+            const BANGS = {
+                '!g': { name: 'Google', url: 'https://www.google.com/search?q=' },
+                '!yt': { name: 'YouTube', url: 'https://www.youtube.com/results?search_query=' },
+                '!w': { name: 'Wikipedia', url: 'https://en.wikipedia.org/w/index.php?search=' },
+                '!gh': { name: 'GitHub', url: 'https://github.com/search?q=' },
+                '!r': { name: 'Reddit', url: 'https://www.reddit.com/search/?q=' },
+                '!a': { name: 'Amazon', url: 'https://www.amazon.com/s?k=' },
+                '!ai': { name: 'ChatGPT', url: 'https://chatgpt.com/?q=' },
+                '!d': { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' },
+            };
+
+            // ============================================================
+            //  DOM REFS
+            // ============================================================
+            const $grid = document.getElementById('grid');
+            const $bgContainer = document.getElementById('bg-container');
+            const $editToggle = document.getElementById('edit-toggle');
+            const $editPanel = document.getElementById('edit-panel');
+            const $contextMenu = document.getElementById('context-menu');
+            const $calendarModal = document.getElementById('calendar-modal');
+            const $calGrid = document.getElementById('cal-grid');
+            const $calMonthYear = document.getElementById('cal-month-year');
+            const $calPrev = document.getElementById('cal-prev');
+            const $calNext = document.getElementById('cal-next');
+            const $calClose = document.getElementById('cal-close');
+            const $bgPresets = document.getElementById('bg-presets');
+            const $bgUrlInput = document.getElementById('bg-url-input');
+            const $bgUrlApply = document.getElementById('bg-url-apply');
+            const $bgBlur = document.getElementById('bg-blur');
+            const $bgBlurValue = document.getElementById('bg-blur-value');
+            const $themeToggle = document.getElementById('theme-toggle');
+            const $shapeBtns = document.getElementById('shape-btns');
+            const $addWidgetBtns = document.getElementById('add-widget-btns');
+            const $accentPicker = document.getElementById('accent-picker');
+            const $saveConf = document.getElementById('save-conf');
+            const $saveBookmarks = document.getElementById('save-bookmarks');
+            const $backupExport = document.getElementById('backup-export');
+            const $backupImport = document.getElementById('backup-import');
+            const $backupImportInput = document.getElementById('backup-import-input');
+            const $resetAll = document.getElementById('reset-all');
+            const $cmdLauncherBtn = document.getElementById('cmd-launcher-btn');
+            const $cmdPaletteModal = document.getElementById('cmd-palette-modal');
+            const $cmdInput = document.getElementById('cmd-input');
+            const $cmdResults = document.getElementById('cmd-results');
+
+            let contextTargetId = null;
+            let calDate = new Date();
+            let cmdSelectedIndex = 0;
+            let cmdCurrentItems = [];
+            let ambientAudioCtx = null;
+            let ambientNodes = null;
+
+            // ============================================================
+            //  UTILITY
+            // ============================================================
+            function uid() { return state.nextId++; }
+            function getWidgetData(id) { return state.widgets.find(w => w.id === id); }
+            function getWidgetEl(id) { return document.querySelector(`.widget[data-id="${id}"]`); }
+            function formatTime(d) { return d.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+            function getFavicon(url) {
+                try {
+                    const u = new URL(url);
+                    return `https://www.google.com/s2/favicons?domain=${u.hostname}&sz=64`;
+                } catch { return ''; }
+            }
+            function clamp(n, min, max) { return Math.max(min, Math.min(n, max)); }
+
+            function playAudioChime() {
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.3);
+                    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.4);
+                } catch (e) { }
+            }
+
+            // ============================================================
+            //  ACCENT COLOR SYSTEM
+            // ============================================================
+            function setAccentColor(hex) {
+                if (!hex) return;
+                state.accentColor = hex;
+                document.documentElement.style.setProperty('--neon-cyan', hex);
+
+                let h = hex.replace('#', '');
+                if (h.length === 3) h = h.split('').map(c => c + c).join('');
+                const r = parseInt(h.substring(0, 2), 16) || 0;
+                const g = parseInt(h.substring(2, 4), 16) || 240;
+                const b = parseInt(h.substring(4, 6), 16) || 255;
+
+                document.documentElement.style.setProperty('--neon-cyan-dim', `rgba(${r}, ${g}, ${b}, 0.18)`);
+
+                if ($accentPicker && $accentPicker.value !== hex) {
+                    $accentPicker.value = hex;
+                }
+
+                const $presets = document.getElementById('accent-presets');
+                if ($presets) {
+                    $presets.querySelectorAll('.accent-dot').forEach(dot => {
+                        dot.classList.toggle('active', dot.dataset.color.toLowerCase() === hex.toLowerCase());
+                    });
+                }
+
+                saveState();
+            }
+
+            // ============================================================
+            //  GRID CALCULATION
+            // ============================================================
+            function calcGrid() {
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+                const gap = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--gap')) || 12;
+                const pad = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--grid-padding')) || 20;
+                const cell = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cell-size')) || 140;
+
+                const effectiveW = vw - pad * 2;
+                const effectiveH = vh - pad * 2;
+                const cols = Math.max(2, Math.floor((effectiveW + gap) / (cell + gap)));
+                const rows = Math.max(2, Math.floor((effectiveH + gap) / (cell + gap)));
+                const totalW = cols * (cell + gap) - gap;
+                const totalH = rows * (cell + gap) - gap;
+
+                return { cols, rows, cell, gap, pad, totalW, totalH, vw, vh };
+            }
+
+            function applyGrid() {
+                const g = calcGrid();
+                state.gridCols = g.cols;
+                state.gridRows = g.rows;
+                state.cellSize = g.cell;
+                state.gap = g.gap;
+                state.padding = g.pad;
+
+                $grid.style.gridTemplateColumns = `repeat(${g.cols}, ${g.cell}px)`;
+                $grid.style.gridTemplateRows = `repeat(${g.rows}, ${g.cell}px)`;
+                $grid.style.gap = `${g.gap}px`;
+                $grid.style.padding = `${g.pad}px`;
+                $grid.style.width = `${g.totalW + g.pad * 2}px`;
+                $grid.style.height = `${g.totalH + g.pad * 2}px`;
+
+                state.widgets.forEach(w => {
+                    const el = getWidgetEl(w.id);
+                    if (el) updateWidgetPosition(w, el);
+                });
+            }
+
+            function updateWidgetPosition(widget, el) {
+                const g = calcGrid();
+                const colSpan = Math.min(widget.w || 1, Math.max(1, g.cols - (widget.col || 0)));
+                const rowSpan = Math.min(widget.h || 1, Math.max(1, g.rows - (widget.row || 0)));
+                el.style.gridColumn = `${(widget.col || 0) + 1} / span ${colSpan}`;
+                el.style.gridRow = `${(widget.row || 0) + 1} / span ${rowSpan}`;
+            }
+
+            function clampWidget(widget) {
+                const g = calcGrid();
+                widget.col = clamp(widget.col || 0, 0, g.cols - 1);
+                widget.row = clamp(widget.row || 0, 0, g.rows - 1);
+                widget.w = clamp(widget.w || 1, 1, g.cols - widget.col);
+                widget.h = clamp(widget.h || 1, 1, g.rows - widget.row);
+            }
+
+            function hasOverlap(excludeId, col, row, width, height) {
+                return state.widgets.some(w => {
+                    if (w.id === excludeId) return false;
+                    const wc = w.col || 0, wr = w.row || 0;
+                    const ww = w.w || 1, wh = w.h || 1;
+                    return col < wc + ww && col + width > wc && row < wr + wh && row + height > wr;
+                });
+            }
+
+            function findFreeSpot(w, h) {
+                const g = calcGrid();
+                for (let r = 0; r < g.rows; r++) {
+                    for (let c = 0; c < g.cols; c++) {
+                        if (!hasOverlap(-1, c, r, w, h)) return { col: c, row: r };
+                    }
+                }
+                return { col: 0, row: 0 };
+            }
+
+            // ============================================================
+            //  THEME & BACKGROUND
+            // ============================================================
+            function setTheme(theme) {
+                state.theme = theme;
+                document.documentElement.setAttribute('data-theme', theme === 'light' ? 'light' : '');
+                const isLight = theme === 'light';
+                $themeToggle.classList.toggle('active', isLight);
+                $themeToggle.setAttribute('aria-checked', isLight);
+                localStorage.setItem('futurelab-theme', theme);
+            }
+
+            function toggleTheme() { setTheme(state.theme === 'dark' ? 'light' : 'dark'); }
+
+            function updateBackgroundBlur() {
+                const blurVal = state.background.blur || 0;
+                $bgContainer.querySelectorAll('.bg-slide').forEach(img => {
+                    img.style.filter = `blur(${blurVal}px)`;
+                });
+                $bgBlur.value = blurVal;
+                $bgBlurValue.textContent = blurVal;
+            }
+
+            function renderBackground() {
+                $bgContainer.querySelectorAll('.bg-slide').forEach(el => el.remove());
+                const bg = state.background;
+                let urls = [];
+                if (bg.type === 'preset') {
+                    const p = BG_PRESETS.find(b => b.id === bg.value);
+                    if (p) urls = [p.url];
+                } else if (bg.type === 'url' && bg.url) {
+                    urls = [bg.url];
+                }
+                if (!urls.length) urls = [BG_PRESETS[0].url];
+
+                urls.forEach((url, i) => {
+                    const img = document.createElement('img');
+                    img.className = 'bg-slide' + (i === 0 ? ' active' : '');
+                    img.src = url;
+                    img.alt = 'Background';
+                    img.loading = 'lazy';
+                    img.style.filter = `blur(${state.background.blur || 0}px)`;
+                    $bgContainer.appendChild(img);
+                });
+                updateBackgroundBlur();
+            }
+
+            function setBackgroundPreset(id) {
+                state.background.type = 'preset';
+                state.background.value = id;
+                saveState();
+                renderBackground();
+                updateBgPresetUI();
+            }
+
+            function setBackgroundURL(url) {
+                if (!url || !url.startsWith('http')) return;
+                state.background.type = 'url';
+                state.background.url = url;
+                saveState();
+                renderBackground();
+                updateBgPresetUI();
+            }
+
+            function updateBgPresetUI() {
+                $bgPresets.querySelectorAll('.bg-opt').forEach(el => {
+                    const active = state.background.type === 'preset' && state.background.value === el.dataset.id;
+                    el.classList.toggle('active', active);
+                });
+                $bgUrlInput.value = state.background.type === 'url' ? state.background.url : '';
+            }
+
+            function buildBgPresetUI() {
+                $bgPresets.innerHTML = '';
+                BG_PRESETS.forEach(p => {
+                    const div = document.createElement('div');
+                    div.className = 'bg-opt';
+                    div.dataset.id = p.id;
+                    div.style.backgroundImage = `url(${p.url})`;
+                    const label = document.createElement('span');
+                    label.className = 'bg-label';
+                    label.textContent = p.label;
+                    div.appendChild(label);
+                    div.addEventListener('click', () => setBackgroundPreset(p.id));
+                    $bgPresets.appendChild(div);
+                });
+                updateBgPresetUI();
+            }
+
+            // ============================================================
+            //  WIDGET FACTORY
+            // ============================================================
+            function createWidget(type, opts = {}) {
+                const id = uid();
+                const shape = opts.shape || state.shape || 'rounded';
+                const col = opts.col ?? 0;
+                const row = opts.row ?? 0;
+                const w = opts.w || 1;
+                const h = opts.h || 1;
+                const widget = { id, type, shape, col, row, w, h, data: opts.data || {} };
+
+                switch (type) {
+                    case 'clock':
+                        widget.data.mode = widget.data.mode || 'digital';
+                        break;
+                    case 'links':
+                        widget.data.links = widget.data.links || [
+                            { label: 'GitHub', url: 'https://github.com' },
+                            { label: 'YouTube', url: 'https://youtube.com' },
+                            { label: 'Gmail', url: 'https://mail.google.com' },
+                        ];
+                        break;
+                    case 'search':
+                        widget.data.engine = widget.data.engine || 'google';
+                        break;
+                    case 'notes':
+                        widget.data.notes = widget.data.notes || [];
+                        break;
+                    case 'weather':
+                        widget.data.temp = widget.data.temp || '24°C';
+                        widget.data.condition = widget.data.condition || 'Sunny';
+                        widget.data.city = widget.data.city || 'San Francisco';
+                        break;
+                    case 'quote':
+                        widget.data.text = widget.data.text || 'Focus on being productive instead of busy.';
+                        widget.data.author = widget.data.author || 'Tim Ferriss';
+                        break;
+                    case 'pomodoro':
+                        widget.data.workTime = widget.data.workTime || 25;
+                        widget.data.breakTime = widget.data.breakTime || 5;
+                        widget.data.timeLeft = widget.data.workTime * 60;
+                        widget.data.mode = 'work';
+                        widget.data.running = false;
+                        widget.data.sessions = 0;
+                        break;
+                    case 'habits':
+                        widget.data.habits = widget.data.habits || [
+                            { id: 1, title: 'Drink Water 💧', done: false, streak: 3 },
+                            { id: 2, title: 'Read 20 mins 📚', done: false, streak: 5 },
+                            { id: 3, title: 'Code Daily 💻', done: true, streak: 12 },
+                            { id: 4, title: 'Workout 🏋️', done: false, streak: 2 },
+                        ];
+                        break;
+                    case 'calculator':
+                        widget.data.expr = '';
+                        widget.data.result = '0';
+                        break;
+                    case 'ambient':
+                        widget.data.sound = widget.data.sound || 'rain';
+                        widget.data.playing = false;
+                        break;
+                    case 'news':
+                        widget.data.newsList = widget.data.newsList || [
+                            { title: 'Show HN: AI Agentic Coding Framework', url: 'https://github.com', points: 342, domain: 'github.com' },
+                            { title: 'Why Web Standards Matter in 2026', url: 'https://news.ycombinator.com', points: 198, domain: 'ycombinator.com' },
+                            { title: 'Vite 6 Released with Next-Gen Speed', url: 'https://vitejs.dev', points: 450, domain: 'vitejs.dev' },
+                        ];
+                        break;
+                    case 'crypto':
+                        widget.data.watchlist = widget.data.watchlist || [
+                            { symbol: 'BTC', price: '$94,250', change: '+3.4%', up: true },
+                            { symbol: 'ETH', price: '$3,480', change: '+2.1%', up: true },
+                            { symbol: 'SOL', price: '$195.40', change: '-0.8%', up: false },
+                            { symbol: 'NVDA', price: '$138.20', change: '+4.5%', up: true },
+                        ];
+                        break;
+                    case 'scratchpad':
+                        widget.data.text = widget.data.text || '// Quick scratchpad notes...\n- Todo for today\n- Idea for new feature';
+                        break;
+                }
+                return widget;
+            }
+
+            // ============================================================
+            //  RENDER WIDGET
+            // ============================================================
+            function renderWidget(widget) {
+                const existing = getWidgetEl(widget.id);
+                if (existing) existing.remove();
+                clampWidget(widget);
+
+                const div = document.createElement('div');
+                div.className = `widget widget-${widget.type} shape-${widget.shape}`;
+                div.dataset.id = widget.id;
+                div.setAttribute('role', 'gridcell');
+                div.setAttribute('aria-label', `${widget.type} widget`);
+
+                updateWidgetPosition(widget, div);
+
+                const header = document.createElement('div');
+                header.className = 'widget-header';
+                header.innerHTML = `
+                    <span class="drag-handle"><i class="fas fa-grip-vertical"></i> ${widget.type}</span>
+                    <span class="widget-controls">
+                        <button class="btn-edit-widget" aria-label="Edit"><i class="fas fa-pen"></i></button>
+                        <button class="btn-delete-widget" aria-label="Delete"><i class="fas fa-times"></i></button>
+                    </span>
+                `;
+                div.appendChild(header);
+
+                const body = document.createElement('div');
+                body.className = 'widget-body';
+                div.appendChild(body);
+
+                const resize = document.createElement('div');
+                resize.className = 'resize-handle';
+                resize.innerHTML = '<i class="fas fa-arrows-alt"></i>';
+                resize.setAttribute('aria-hidden', 'true');
+                div.appendChild(resize);
+
+                populateWidgetBody(widget, body);
+
+                header.querySelector('.btn-delete-widget').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteWidget(widget.id);
+                });
+                header.querySelector('.btn-edit-widget').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    quickEditWidget(widget.id);
+                });
+
+                div.addEventListener('dblclick', (e) => {
+                    if (e.target.closest('.widget-controls')) return;
+                    quickEditWidget(widget.id);
+                });
+
+                div.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    contextTargetId = widget.id;
+                    showContextMenu(e.clientX, e.clientY);
+                });
+
+                header.addEventListener('mousedown', (e) => startDrag(widget, div, e));
+                header.addEventListener('touchstart', (e) => startDrag(widget, div, e), { passive: false });
+
+                resize.addEventListener('mousedown', (e) => startResize(widget, div, e));
+                resize.addEventListener('touchstart', (e) => startResize(widget, div, e), { passive: false });
+
+                $grid.appendChild(div);
+                return div;
+            }
+
+            // ============================================================
+            //  POPULATE WIDGET BODY
+            // ============================================================
+            function populateWidgetBody(widget, body) {
+                const type = widget.type;
+                const data = widget.data;
+                body.innerHTML = '';
+
+                switch (type) {
+                    case 'clock': {
+                        const mode = data.mode || 'digital';
+                        if (mode === 'digital') {
+                            const span = document.createElement('span');
+                            span.className = 'clock-digital';
+                            span.id = `clock-${widget.id}`;
+                            span.textContent = formatTime(new Date());
+                            body.appendChild(span);
+
+                            if (!window._clockIntervals) window._clockIntervals = {};
+                            clearInterval(window._clockIntervals[widget.id]);
+                            window._clockIntervals[widget.id] = setInterval(() => {
+                                const el = document.getElementById(`clock-${widget.id}`);
+                                if (el) el.textContent = formatTime(new Date());
+                            }, 1000);
+                        } else {
+                            const container = document.createElement('div');
+                            container.className = 'clock-analog';
+                            container.id = `clock-${widget.id}`;
+                            const hour = document.createElement('div'); hour.className = 'hand hour';
+                            const minute = document.createElement('div'); minute.className = 'hand minute';
+                            const second = document.createElement('div'); second.className = 'hand second';
+                            const dot = document.createElement('div'); dot.className = 'center-dot';
+                            container.append(hour, minute, second, dot);
+                            body.appendChild(container);
+
+                            function updateAnalog() {
+                                const d = new Date();
+                                const h = d.getHours() % 12;
+                                const m = d.getMinutes();
+                                const s = d.getSeconds();
+                                hour.style.transform = `rotate(${(h + m / 60) * 30}deg)`;
+                                minute.style.transform = `rotate(${m * 6 + s * 0.1}deg)`;
+                                second.style.transform = `rotate(${s * 6}deg)`;
+                            }
+                            updateAnalog();
+                            if (!window._clockAnalogIntervals) window._clockAnalogIntervals = {};
+                            clearInterval(window._clockAnalogIntervals[widget.id]);
+                            window._clockAnalogIntervals[widget.id] = setInterval(updateAnalog, 1000);
+                        }
+                        break;
+                    }
+
+                    case 'date': {
+                        const div = document.createElement('div');
+                        div.className = 'date-display';
+                        const d = new Date();
+                        div.innerHTML = `
+                            <span class="day-name">${d.toLocaleDateString('en-US', { weekday: 'long' })}</span>,
+                            <span class="date-num">${d.getDate()}</span>
+                            <span>${d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
+                            <div class="date-open-cal"><i class="fas fa-calendar-alt"></i> Calendar</div>
+                        `;
+                        body.appendChild(div);
+                        div.querySelector('.date-open-cal').addEventListener('click', openCalendar);
+                        break;
+                    }
+
+                    case 'weather': {
+                        const div = document.createElement('div');
+                        div.className = 'weather-body';
+                        const iconMap = { 'Sunny': 'fa-sun', 'Cloudy': 'fa-cloud', 'Rainy': 'fa-cloud-rain', 'Stormy': 'fa-bolt', 'Snowy': 'fa-snowflake' };
+                        const icon = document.createElement('i'); icon.className = `fas ${iconMap[data.condition] || 'fa-sun'} weather-icon`;
+                        const temp = document.createElement('span'); temp.className = 'weather-temp'; temp.textContent = data.temp || '24°C';
+                        const condition = document.createElement('span'); condition.className = 'weather-condition'; condition.textContent = data.condition || 'Sunny';
+                        const city = document.createElement('span'); city.className = 'weather-city'; city.textContent = data.city || 'San Francisco';
+                        div.append(icon, temp, condition, city);
+                        body.appendChild(div);
+                        break;
+                    }
+
+                    case 'quote': {
+                        const div = document.createElement('div');
+                        div.className = 'quote-body';
+                        const icon = document.createElement('i'); icon.className = 'fas fa-quote-left quote-icon';
+                        const text = document.createElement('p'); text.className = 'quote-text'; text.textContent = data.text || 'Focus on being productive instead of busy.';
+                        const author = document.createElement('span'); author.className = 'quote-author'; author.textContent = `— ${data.author || 'Tim Ferriss'}`;
+                        div.append(icon, text, author);
+                        body.appendChild(div);
+                        break;
+                    }
+
+                    case 'links': {
+                        const grid = document.createElement('div');
+                        grid.className = 'links-grid';
+                        (data.links || []).forEach((link, idx) => {
+                            const a = document.createElement('a');
+                            a.className = 'link-item';
+                            a.href = link.url;
+                            a.target = '_blank';
+                            a.rel = 'noopener noreferrer';
+                            a.title = link.label;
+
+                            const img = document.createElement('img');
+                            img.src = link.icon || getFavicon(link.url);
+                            img.alt = link.label;
+                            img.loading = 'lazy';
+
+                            const label = document.createElement('span');
+                            label.className = 'link-label';
+                            label.textContent = link.label;
+
+                            a.append(img, label);
+                            if (idx < 9) {
+                                const shortcut = document.createElement('span');
+                                shortcut.className = 'link-shortcut';
+                                shortcut.textContent = `Alt+${idx + 1}`;
+                                a.appendChild(shortcut);
+                            }
+                            grid.appendChild(a);
+                        });
+                        body.appendChild(grid);
+                        break;
+                    }
+
+                    case 'search': {
+                        const bar = document.createElement('div');
+                        bar.className = 'search-bar';
+                        const engine = data.engine || 'google';
+
+                        const icon = document.createElement('i'); icon.className = 'fas fa-search';
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.placeholder = 'Search or enter URL...';
+                        input.setAttribute('aria-label', 'Search');
+
+                        const select = document.createElement('select');
+                        select.className = 'search-engine-select';
+                        Object.entries(SEARCH_ENGINES).forEach(([key, val]) => {
+                            const opt = document.createElement('option');
+                            opt.value = key;
+                            opt.textContent = val.label;
+                            if (key === engine) opt.selected = true;
+                            select.appendChild(opt);
+                        });
+
+                        bar.append(icon, input, select);
+                        body.appendChild(bar);
+
+                        select.addEventListener('change', () => { data.engine = select.value; saveState(); });
+                        input.addEventListener('keydown', (e) => {
+                            if (e.key === 'Enter') {
+                                const q = input.value.trim();
+                                if (!q) return;
+                                if (q.startsWith('http://') || q.startsWith('https://')) {
+                                    window.open(q, '_blank');
+                                } else {
+                                    const eng = select.value;
+                                    const url = SEARCH_ENGINES[eng]?.url || SEARCH_ENGINES.google.url;
+                                    window.open(url + encodeURIComponent(q), '_blank');
+                                }
+                            }
+                        });
+                        break;
+                    }
+
+                    case 'notes': {
+                        const container = document.createElement('div');
+                        container.className = 'flex-col';
+                        const list = document.createElement('ul');
+                        list.className = 'notes-list';
+
+                        function renderNotes() {
+                            list.innerHTML = '';
+                            (data.notes || []).forEach((note, idx) => {
+                                const li = document.createElement('li');
+                                const check = document.createElement('span');
+                                check.className = `note-check${note.done ? ' done' : ''}`;
+                                check.addEventListener('click', () => {
+                                    note.done = !note.done;
+                                    saveState();
+                                    renderNotes();
+                                });
+
+                                const text = document.createElement('span');
+                                text.className = `note-text${note.done ? ' done-text' : ''}`;
+                                text.textContent = note.text;
+
+                                const del = document.createElement('button');
+                                del.className = 'note-del';
+                                del.innerHTML = '<i class="fas fa-times"></i>';
+                                del.addEventListener('click', () => {
+                                    data.notes.splice(idx, 1);
+                                    saveState();
+                                    renderNotes();
+                                });
+                                li.append(check, text, del);
+                                list.appendChild(li);
+                            });
+                        }
+                        renderNotes();
+
+                        const row = document.createElement('div');
+                        row.className = 'note-input-row';
+                        const inp = document.createElement('input');
+                        inp.type = 'text';
+                        inp.placeholder = 'Add task...';
+                        const btn = document.createElement('button');
+                        btn.innerHTML = '<i class="fas fa-plus"></i>';
+                        btn.addEventListener('click', () => {
+                            const val = inp.value.trim();
+                            if (!val) return;
+                            if (!data.notes) data.notes = [];
+                            data.notes.push({ text: val, done: false });
+                            inp.value = '';
+                            saveState();
+                            renderNotes();
+                        });
+                        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') btn.click(); });
+                        row.append(inp, btn);
+                        container.append(list, row);
+                        body.appendChild(container);
+                        break;
+                    }
+
+                    case 'stats': {
+                        const container = document.createElement('div');
+                        container.className = 'flex-col';
+                        const stats = [
+                            { label: 'CPU', key: 'cpu', value: '0%' },
+                            { label: 'Memory', key: 'memory', value: '0%' },
+                            { label: 'Uptime', key: 'uptime', value: '0s' },
+                        ];
+                        stats.forEach(stat => {
+                            const row = document.createElement('div');
+                            row.className = 'stat-row';
+                            row.innerHTML = `<span class="stat-label">${stat.label}</span><span class="stat-value" id="stat-${stat.key}-${widget.id}">${stat.value}</span>`;
+                            container.appendChild(row);
+                            const bar = document.createElement('div'); bar.className = 'stat-bar';
+                            const fill = document.createElement('div'); fill.className = 'stat-fill'; fill.id = `stat-bar-${stat.key}-${widget.id}`;
+                            bar.appendChild(fill);
+                            container.appendChild(bar);
+                        });
+                        body.appendChild(container);
+
+                        if (!window._statIntervals) window._statIntervals = {};
+                        clearInterval(window._statIntervals[widget.id]);
+                        window._statIntervals[widget.id] = setInterval(() => {
+                            const cpu = Math.round(Math.random() * 50 + 15);
+                            const mem = Math.round(Math.random() * 40 + 30);
+                            const uptime = Math.floor(performance.now() / 1000);
+                            const h = Math.floor(uptime / 3600);
+                            const m = Math.floor((uptime % 3600) / 60);
+                            const s = Math.floor(uptime % 60);
+                            const cpuEl = document.getElementById(`stat-cpu-${widget.id}`);
+                            const memEl = document.getElementById(`stat-memory-${widget.id}`);
+                            const uptimeEl = document.getElementById(`stat-uptime-${widget.id}`);
+                            const cpuBar = document.getElementById(`stat-bar-cpu-${widget.id}`);
+                            const memBar = document.getElementById(`stat-bar-memory-${widget.id}`);
+                            if (cpuEl) cpuEl.textContent = cpu + '%';
+                            if (memEl) memEl.textContent = mem + '%';
+                            if (uptimeEl) uptimeEl.textContent = `${h}h ${m}m ${s}s`;
+                            if (cpuBar) cpuBar.style.width = cpu + '%';
+                            if (memBar) memBar.style.width = mem + '%';
+                        }, 2000);
+                        break;
+                    }
+
+                    case 'pomodoro': {
+                        const container = document.createElement('div');
+                        container.className = 'pomo-container';
+
+                        const modeBadge = document.createElement('span');
+                        modeBadge.className = 'pomo-mode-badge';
+                        modeBadge.textContent = data.mode === 'work' ? '🎯 Focus' : '☕ Break';
+
+                        const timer = document.createElement('div');
+                        timer.className = 'pomo-timer';
+                        const mins = Math.floor((data.timeLeft || 1500) / 60).toString().padStart(2, '0');
+                        const secs = ((data.timeLeft || 1500) % 60).toString().padStart(2, '0');
+                        timer.textContent = `${mins}:${secs}`;
+
+                        const controls = document.createElement('div');
+                        controls.className = 'pomo-controls';
+                        const startBtn = document.createElement('button'); startBtn.className = 'pomo-btn'; startBtn.innerHTML = data.running ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>';
+                        const resetBtn = document.createElement('button'); resetBtn.className = 'pomo-btn'; resetBtn.innerHTML = '<i class="fas fa-rotate-left"></i>';
+                        controls.append(startBtn, resetBtn);
+
+                        container.append(modeBadge, timer, controls);
+                        body.appendChild(container);
+
+                        if (!window._pomoIntervals) window._pomoIntervals = {};
+                        clearInterval(window._pomoIntervals[widget.id]);
+
+                        if (data.running) {
+                            window._pomoIntervals[widget.id] = setInterval(() => {
+                                if (data.timeLeft > 0) {
+                                    data.timeLeft--;
+                                    const m = Math.floor(data.timeLeft / 60).toString().padStart(2, '0');
+                                    const s = (data.timeLeft % 60).toString().padStart(2, '0');
+                                    timer.textContent = `${m}:${s}`;
+                                } else {
+                                    playAudioChime();
+                                    data.mode = data.mode === 'work' ? 'break' : 'work';
+                                    data.timeLeft = (data.mode === 'work' ? data.workTime || 25 : data.breakTime || 5) * 60;
+                                    data.sessions = (data.sessions || 0) + 1;
+                                    modeBadge.textContent = data.mode === 'work' ? '🎯 Focus' : '☕ Break';
+                                    saveState();
+                                }
+                            }, 1000);
+                        }
+
+                        startBtn.addEventListener('click', () => {
+                            data.running = !data.running;
+                            saveState();
+                            reRenderWidget(widget.id);
+                        });
+
+                        resetBtn.addEventListener('click', () => {
+                            data.running = false;
+                            data.mode = 'work';
+                            data.timeLeft = (data.workTime || 25) * 60;
+                            saveState();
+                            reRenderWidget(widget.id);
+                        });
+                        break;
+                    }
+
+                    case 'habits': {
+                        const list = document.createElement('div');
+                        list.className = 'habits-list';
+                        (data.habits || []).forEach(habit => {
+                            const item = document.createElement('div');
+                            item.className = 'habit-item';
+                            const left = document.createElement('div'); left.className = 'habit-left';
+                            const check = document.createElement('div');
+                            check.className = `habit-check${habit.done ? ' done' : ''}`;
+                            check.textContent = '✓';
+                            check.addEventListener('click', () => {
+                                habit.done = !habit.done;
+                                habit.streak = habit.done ? (habit.streak || 0) + 1 : Math.max(0, (habit.streak || 1) - 1);
+                                saveState();
+                                populateWidgetBody(widget, body);
+                            });
+
+                            const title = document.createElement('span');
+                            title.textContent = habit.title;
+                            left.append(check, title);
+
+                            const streak = document.createElement('span');
+                            streak.className = 'habit-streak';
+                            streak.textContent = `${habit.streak || 0}d 🔥`;
+
+                            item.append(left, streak);
+                            list.appendChild(item);
+                        });
+                        body.appendChild(list);
+                        break;
+                    }
+
+                    case 'calculator': {
+                        const calcContainer = document.createElement('div');
+                        calcContainer.className = 'calc-container';
+                        const display = document.createElement('div');
+                        display.className = 'calc-display';
+                        display.textContent = data.expr || '0';
+
+                        const calcGrid = document.createElement('div');
+                        calcGrid.className = 'calc-grid';
+                        const keys = ['C', '(', ')', '/', '7', '8', '9', '*', '4', '5', '6', '-', '1', '2', '3', '+', '0', '.', 'DEL', '='];
+
+                        keys.forEach(k => {
+                            const btn = document.createElement('button');
+                            btn.className = `calc-btn${['/', '*', '-', '+'].includes(k) ? ' op' : k === '=' ? ' eq' : ''}`;
+                            btn.textContent = k;
+                            btn.addEventListener('click', () => {
+                                if (k === 'C') { data.expr = ''; }
+                                else if (k === 'DEL') { data.expr = data.expr.slice(0, -1); }
+                                else if (k === '=') {
+                                    try {
+                                        const res = Function('"use strict"; return (' + data.expr.replace(/[^0-9+\-*/().]/g, '') + ')')();
+                                        data.expr = Number.isFinite(res) ? res.toString() : 'Error';
+                                    } catch { data.expr = 'Error'; }
+                                } else {
+                                    if (data.expr === 'Error') data.expr = '';
+                                    data.expr += k;
+                                }
+                                display.textContent = data.expr || '0';
+                                saveState();
+                            });
+                            calcGrid.appendChild(btn);
+                        });
+
+                        calcContainer.append(display, calcGrid);
+                        body.appendChild(calcContainer);
+                        break;
+                    }
+
+                    case 'ambient': {
+                        const ambBody = document.createElement('div');
+                        ambBody.className = 'ambient-body';
+
+                        const playBtn = document.createElement('button');
+                        playBtn.className = 'ambient-play-btn';
+                        playBtn.innerHTML = data.playing ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>';
+
+                        const select = document.createElement('select');
+                        select.className = 'ambient-select';
+                        const options = [
+                            { val: 'rain', label: '🌧️ Gentle Rain' },
+                            { val: 'waves', label: '🌊 Ocean Waves' },
+                            { val: 'white', label: '🎧 White Noise' },
+                        ];
+                        options.forEach(o => {
+                            const opt = document.createElement('option');
+                            opt.value = o.val;
+                            opt.textContent = o.label;
+                            if (o.val === data.sound) opt.selected = true;
+                            select.appendChild(opt);
+                        });
+
+                        ambBody.append(playBtn, select);
+                        body.appendChild(ambBody);
+
+                        select.addEventListener('change', () => {
+                            data.sound = select.value;
+                            if (data.playing) toggleAmbientAudio(data.sound, true);
+                            saveState();
+                        });
+
+                        playBtn.addEventListener('click', () => {
+                            data.playing = !data.playing;
+                            toggleAmbientAudio(data.sound, data.playing);
+                            playBtn.innerHTML = data.playing ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>';
+                            saveState();
+                        });
+                        break;
+                    }
+
+                    case 'news': {
+                        const newsList = document.createElement('div');
+                        newsList.className = 'news-list';
+                        (data.newsList || []).forEach(item => {
+                            const a = document.createElement('a');
+                            a.className = 'news-item';
+                            a.href = item.url;
+                            a.target = '_blank';
+                            a.rel = 'noopener noreferrer';
+                            a.innerHTML = `
+                                <div>${item.title}</div>
+                                <div class="news-meta"><span>${item.domain || 'news'}</span><span>▲ ${item.points || 100}</span></div>
+                            `;
+                            newsList.appendChild(a);
+                        });
+                        body.appendChild(newsList);
+                        break;
+                    }
+
+                    case 'crypto': {
+                        const cryptoGrid = document.createElement('div');
+                        cryptoGrid.className = 'crypto-grid';
+                        (data.watchlist || []).forEach(coin => {
+                            const card = document.createElement('div');
+                            card.className = 'crypto-card';
+                            card.innerHTML = `
+                                <div class="crypto-symbol">${coin.symbol}</div>
+                                <div class="crypto-price">${coin.price}</div>
+                                <div class="crypto-change ${coin.up ? 'up' : 'down'}">${coin.change}</div>
+                            `;
+                            cryptoGrid.appendChild(card);
+                        });
+                        body.appendChild(cryptoGrid);
+                        break;
+                    }
+
+                    case 'scratchpad': {
+                        const container = document.createElement('div');
+                        container.className = 'flex-col';
+                        container.style.height = '100%';
+
+                        const area = document.createElement('textarea');
+                        area.className = 'scratchpad-area';
+                        area.value = data.text || '';
+                        area.placeholder = 'Type quick notes here...';
+
+                        const bar = document.createElement('div');
+                        bar.className = 'scratchpad-bar';
+                        const count = document.createElement('span');
+                        count.textContent = `${area.value.length} chars`;
+
+                        const copyBtn = document.createElement('button');
+                        copyBtn.className = 'note-del';
+                        copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy';
+                        copyBtn.addEventListener('click', () => {
+                            navigator.clipboard.writeText(area.value);
+                            copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                            setTimeout(() => copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy', 1500);
+                        });
+
+                        bar.append(count, copyBtn);
+                        container.append(area, bar);
+                        body.appendChild(container);
+
+                        area.addEventListener('input', () => {
+                            data.text = area.value;
+                            count.textContent = `${area.value.length} chars`;
+                            saveState();
+                        });
+                        break;
+                    }
+
+                    default:
+                        body.textContent = `[${type}]`;
+                }
+            }
+
+            // ============================================================
+            //  AMBIENT AUDIO SYNTHESIZER
+            // ============================================================
+            function toggleAmbientAudio(type, play) {
+                try {
+                    if (!play) {
+                        if (ambientNodes) {
+                            ambientNodes.gain.gain.exponentialRampToValueAtTime(0.0001, ambientAudioCtx.currentTime + 0.5);
+                            setTimeout(() => {
+                                ambientNodes.source.stop();
+                                ambientNodes = null;
+                            }, 500);
+                        }
+                        return;
+                    }
+
+                    if (!ambientAudioCtx) ambientAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    if (ambientAudioCtx.state === 'suspended') ambientAudioCtx.resume();
+
+                    const bufferSize = ambientAudioCtx.sampleRate * 2;
+                    const noiseBuffer = ambientAudioCtx.createBuffer(1, bufferSize, ambientAudioCtx.sampleRate);
+                    const output = noiseBuffer.getChannelData(0);
+                    let lastOut = 0.0;
+                    for (let i = 0; i < bufferSize; i++) {
+                        const white = Math.random() * 2 - 1;
+                        output[i] = (lastOut + (0.02 * white)) / 1.02;
+                        lastOut = output[i];
+                    }
+
+                    const whiteNoise = ambientAudioCtx.createBufferSource();
+                    whiteNoise.buffer = noiseBuffer;
+                    whiteNoise.loop = true;
+
+                    const filter = ambientAudioCtx.createBiquadFilter();
+                    filter.type = type === 'rain' ? 'lowpass' : type === 'waves' ? 'bandpass' : 'highpass';
+                    filter.frequency.setValueAtTime(type === 'rain' ? 800 : 400, ambientAudioCtx.currentTime);
+
+                    const gain = ambientAudioCtx.createGain();
+                    gain.gain.setValueAtTime(0.01, ambientAudioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.12, ambientAudioCtx.currentTime + 0.5);
+
+                    whiteNoise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ambientAudioCtx.destination);
+                    whiteNoise.start();
+
+                    ambientNodes = { source: whiteNoise, gain };
+                } catch (e) { }
+            }
+
+            // ============================================================
+            //  WIDGET CRUD
+            // ============================================================
+            function addWidget(type, opts = {}) {
+                const widget = createWidget(type, opts);
+                state.widgets.push(widget);
+                renderWidget(widget);
+                saveState();
+                return widget;
+            }
+
+            function deleteWidget(id) {
+                const idx = state.widgets.findIndex(w => w.id === id);
+                if (idx === -1) return;
+                state.widgets.splice(idx, 1);
+                const el = getWidgetEl(id);
+                if (el) el.remove();
+                clearWidgetIntervals(id);
+                saveState();
+            }
+
+            function duplicateWidget(id) {
+                const orig = getWidgetData(id);
+                if (!orig) return;
+                const copy = JSON.parse(JSON.stringify(orig));
+                copy.id = uid();
+                copy.data = orig.data ? JSON.parse(JSON.stringify(orig.data)) : {};
+                const spot = findFreeSpot(copy.w || 1, copy.h || 1);
+                copy.col = spot.col;
+                copy.row = spot.row;
+                state.widgets.push(copy);
+                renderWidget(copy);
+                saveState();
+            }
+
+            function reRenderWidget(id) {
+                const widget = getWidgetData(id);
+                if (!widget) return;
+                clearWidgetIntervals(id);
+                renderWidget(widget);
+            }
+
+            function clearWidgetIntervals(id) {
+                if (window._clockIntervals?.[id]) { clearInterval(window._clockIntervals[id]); delete window._clockIntervals[id]; }
+                if (window._clockAnalogIntervals?.[id]) { clearInterval(window._clockAnalogIntervals[id]); delete window._clockAnalogIntervals[id]; }
+                if (window._statIntervals?.[id]) { clearInterval(window._statIntervals[id]); delete window._statIntervals[id]; }
+                if (window._pomoIntervals?.[id]) { clearInterval(window._pomoIntervals[id]); delete window._pomoIntervals[id]; }
+            }
+
+            function setWidgetShape(shape) {
+                state.shape = shape;
+                $shapeBtns.querySelectorAll('button').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.shape === shape);
+                });
+                state.widgets.forEach(w => {
+                    w.shape = shape;
+                    const el = getWidgetEl(w.id);
+                    if (el) el.className = `widget widget-${w.type} shape-${shape}`;
+                });
+                saveState();
+            }
+
+            function quickEditWidget(id) {
+                const widget = getWidgetData(id);
+                if (!widget) return;
+
+                if (widget.type === 'links') {
+                    const json = prompt('Edit links (JSON array of {label, url}):', JSON.stringify(widget.data.links || [], null, 2));
+                    if (json) {
+                        try {
+                            const parsed = JSON.parse(json);
+                            if (Array.isArray(parsed)) {
+                                widget.data.links = parsed;
+                                saveState();
+                                reRenderWidget(id);
+                            }
+                        } catch { }
+                    }
+                } else if (widget.type === 'clock') {
+                    widget.data.mode = widget.data.mode === 'digital' ? 'analog' : 'digital';
+                    saveState();
+                    reRenderWidget(id);
+                } else {
+                    const json = prompt(`Edit ${widget.type} data (JSON):`, JSON.stringify(widget.data, null, 2));
+                    if (json) {
+                        try {
+                            const parsed = JSON.parse(json);
+                            widget.data = parsed;
+                            saveState();
+                            reRenderWidget(id);
+                        } catch { }
+                    }
+                }
+            }
+
+            // ============================================================
+            //  DRAG & RESIZE
+            // ============================================================
+            function startDrag(widget, el, e) {
+                if (e.target.closest('.widget-controls')) return;
+                const touch = e.touches ? e.touches[0] : e;
+                dragState = {
+                    widget, el,
+                    startX: touch.clientX, startY: touch.clientY,
+                    startCol: widget.col || 0, startRow: widget.row || 0,
+                };
+                el.classList.add('dragging');
+                el.style.zIndex = 1000;
+                document.body.style.cursor = 'grabbing';
+                if (e.cancelable) e.preventDefault();
+            }
+
+            function startResize(widget, el, e) {
+                const touch = e.touches ? e.touches[0] : e;
+                resizeState = {
+                    widget, el,
+                    startX: touch.clientX, startY: touch.clientY,
+                    startW: widget.w || 1, startH: widget.h || 1,
+                };
+                el.style.zIndex = 1000;
+                if (e.cancelable) e.preventDefault();
+            }
+
+            function onPointerMove(e) {
+                const touch = e.touches ? e.touches[0] : e;
+                if (dragState) {
+                    const { widget, el } = dragState;
+                    const gridRect = $grid.getBoundingClientRect();
+                    const g = calcGrid();
+                    const relX = touch.clientX - gridRect.left - g.pad;
+                    const relY = touch.clientY - gridRect.top - g.pad;
+
+                    let col = Math.floor(relX / (g.cell + g.gap));
+                    let row = Math.floor(relY / (g.cell + g.gap));
+                    col = clamp(col, 0, g.cols - (widget.w || 1));
+                    row = clamp(row, 0, g.rows - (widget.h || 1));
+
+                    if (col !== widget.col || row !== widget.row) {
+                        if (!hasOverlap(widget.id, col, row, widget.w || 1, widget.h || 1)) {
+                            widget.col = col;
+                            widget.row = row;
+                            updateWidgetPosition(widget, el);
+                        }
+                    }
+                    if (e.cancelable) e.preventDefault();
+                }
+
+                if (resizeState) {
+                    const { widget, el } = resizeState;
+                    const gridRect = $grid.getBoundingClientRect();
+                    const g = calcGrid();
+                    const relX = touch.clientX - gridRect.left - g.pad;
+                    const relY = touch.clientY - gridRect.top - g.pad;
+
+                    let newW = Math.max(1, Math.floor(relX / (g.cell + g.gap)) - (widget.col || 0) + 1);
+                    let newH = Math.max(1, Math.floor(relY / (g.cell + g.gap)) - (widget.row || 0) + 1);
+                    newW = Math.min(newW, g.cols - (widget.col || 0));
+                    newH = Math.min(newH, g.rows - (widget.row || 0));
+
+                    if ((newW !== widget.w || newH !== widget.h) && !hasOverlap(widget.id, widget.col || 0, widget.row || 0, newW, newH)) {
+                        widget.w = newW;
+                        widget.h = newH;
+                        updateWidgetPosition(widget, el);
+                    }
+                    if (e.cancelable) e.preventDefault();
+                }
+            }
+
+            function onPointerUp() {
+                if (dragState) {
+                    dragState.el.classList.remove('dragging');
+                    dragState.el.style.zIndex = '';
+                    document.body.style.cursor = '';
+                    dragState = null;
+                    saveState();
+                }
+                if (resizeState) {
+                    resizeState.el.style.zIndex = '';
+                    resizeState = null;
+                    saveState();
+                }
+            }
+
+            // ============================================================
+            //  CONTEXT MENU & CALENDAR
+            // ============================================================
+            function showContextMenu(x, y) {
+                $contextMenu.hidden = false;
+                $contextMenu.style.left = Math.min(x, window.innerWidth - 170) + 'px';
+                $contextMenu.style.top = Math.min(y, window.innerHeight - 110) + 'px';
+            }
+
+            function hideContextMenu() {
+                $contextMenu.hidden = true;
+                contextTargetId = null;
+            }
+
+            $contextMenu.addEventListener('click', (e) => {
+                const action = e.target.closest('.ctx-item')?.dataset.action;
+                if (!action || contextTargetId === null) return;
+                switch (action) {
+                    case 'edit': quickEditWidget(contextTargetId); break;
+                    case 'duplicate': duplicateWidget(contextTargetId); break;
+                    case 'delete': deleteWidget(contextTargetId); break;
+                }
+                hideContextMenu();
+            });
+
+            function openCalendar() {
+                $calendarModal.hidden = false;
+                requestAnimationFrame(() => $calendarModal.classList.add('open'));
+                renderCalendar();
+            }
+
+            function closeCalendar() {
+                $calendarModal.classList.remove('open');
+                $calendarModal.hidden = true;
+            }
+
+            function renderCalendar() {
+                const year = calDate.getFullYear();
+                const month = calDate.getMonth();
+                const today = new Date();
+                const firstDay = new Date(year, month, 1).getDay();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                const daysInPrev = new Date(year, month, 0).getDate();
+
+                $calMonthYear.textContent = new Date(year, month).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+                let html = '';
+                const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                dayNames.forEach(d => { html += `<div class="cal-day-header">${d}</div>`; });
+
+                for (let i = firstDay - 1; i >= 0; i--) html += `<div class="cal-day other-month">${daysInPrev - i}</div>`;
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear();
+                    html += `<div class="cal-day${isToday ? ' today' : ''}">${d}</div>`;
+                }
+                const totalCells = firstDay + daysInMonth;
+                const remaining = (7 - (totalCells % 7)) % 7;
+                for (let i = 1; i <= remaining; i++) html += `<div class="cal-day other-month">${i}</div>`;
+                $calGrid.innerHTML = html;
+            }
+
+            // ============================================================
+            //  COMMAND PALETTE
+            // ============================================================
+            function openCommandPalette() {
+                $cmdPaletteModal.hidden = false;
+                requestAnimationFrame(() => $cmdPaletteModal.classList.add('open'));
+                $cmdInput.value = '';
+                cmdSelectedIndex = 0;
+                renderCommandPalette('');
+                setTimeout(() => $cmdInput.focus(), 50);
+            }
+
+            function closeCommandPalette() {
+                $cmdPaletteModal.classList.remove('open');
+                $cmdPaletteModal.hidden = true;
+            }
+
+            function renderCommandPalette(query) {
+                const q = query.trim().toLowerCase();
+                let items = [];
+
+                // Check Math Evaluator
+                if (q && /^[0-9+\-*/().\s^%]+$/.test(q)) {
+                    try {
+                        const exprClean = q.replace(/\^/g, '**');
+                        const res = Function('"use strict"; return (' + exprClean + ')')();
+                        if (Number.isFinite(res)) {
+                            items.push({
+                                icon: 'fa-calculator',
+                                title: `= ${res}`,
+                                desc: `Math Result for ${q}`,
+                                action: () => navigator.clipboard.writeText(res.toString()),
+                                badge: 'Math'
+                            });
+                        }
+                    } catch { }
+                }
+
+                // Bangs Search
+                const firstWord = q.split(' ')[0];
+                if (BANGS[firstWord]) {
+                    const bangQuery = q.slice(firstWord.length).trim();
+                    items.push({
+                        icon: 'fa-search',
+                        title: `Search ${BANGS[firstWord].name} for "${bangQuery || '...'}"`,
+                        action: () => {
+                            if (bangQuery) window.open(BANGS[firstWord].url + encodeURIComponent(bangQuery), '_blank');
+                        },
+                        badge: BANGS[firstWord].name
+                    });
+                }
+
+                // Link Bookmarks Search
+                state.widgets.filter(w => w.type === 'links').forEach(w => {
+                    (w.data.links || []).forEach(link => {
+                        if (!q || link.label.toLowerCase().includes(q) || link.url.toLowerCase().includes(q)) {
+                            items.push({
+                                icon: 'fa-link',
+                                title: link.label,
+                                desc: link.url,
+                                action: () => window.open(link.url, '_blank'),
+                                badge: 'Bookmark'
+                            });
+                        }
+                    });
+                });
+
+                // System Commands
+                const commands = [
+                    { name: 'Toggle Theme (Light / Dark)', icon: 'fa-adjust', action: toggleTheme, badge: 'System' },
+                    { name: 'Add Pomodoro Focus Timer Widget', icon: 'fa-stopwatch', action: () => addWidget('pomodoro', { w: 2, h: 1 }), badge: 'Widget' },
+                    { name: 'Add Habit Tracker Widget', icon: 'fa-fire', action: () => addWidget('habits', { w: 2, h: 1 }), badge: 'Widget' },
+                    { name: 'Add Mini Calculator Widget', icon: 'fa-calculator', action: () => addWidget('calculator', { w: 2, h: 2 }), badge: 'Widget' },
+                    { name: 'Add Ambient Sound Generator', icon: 'fa-headphones', action: () => addWidget('ambient', { w: 2, h: 1 }), badge: 'Widget' },
+                    { name: 'Add HackerNews Tech Feed', icon: 'fa-newspaper', action: () => addWidget('news', { w: 3, h: 2 }), badge: 'Widget' },
+                    { name: 'Add Crypto Watchlist Widget', icon: 'fa-coins', action: () => addWidget('crypto', { w: 2, h: 1 }), badge: 'Widget' },
+                    { name: 'Add Scratchpad Notes Widget', icon: 'fa-sticky-note', action: () => addWidget('scratchpad', { w: 2, h: 1 }), badge: 'Widget' },
+                    { name: 'Open Calendar Modal', icon: 'fa-calendar', action: openCalendar, badge: 'Modal' },
+                    {
+                        name: 'Open Dashboard Settings', icon: 'fa-cog', action: () => {
+                            $editPanel.classList.add('open');
+                            $editToggle.classList.add('active');
+                            $editPanel.hidden = false;
+                        }, badge: 'Settings'
+                    },
+                ];
+
+                commands.forEach(cmd => {
+                    if (!q || cmd.name.toLowerCase().includes(q)) {
+                        items.push({
+                            icon: cmd.icon,
+                            title: cmd.name,
+                            action: cmd.action,
+                            badge: cmd.badge
+                        });
+                    }
+                });
+
+                // General Web Search Fallback
+                if (q && items.length === 0) {
+                    items.push({
+                        icon: 'fa-globe',
+                        title: `Search Google for "${q}"`,
+                        action: () => window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank'),
+                        badge: 'Google'
+                    });
+                }
+
+                cmdCurrentItems = items;
+                cmdSelectedIndex = clamp(cmdSelectedIndex, 0, Math.max(0, items.length - 1));
+
+                $cmdResults.innerHTML = '';
+                let selectedEl = null;
+                items.forEach((item, idx) => {
+                    const div = document.createElement('div');
+                    const isSelected = idx === cmdSelectedIndex;
+                    div.className = `cmd-item${isSelected ? ' selected' : ''}`;
+                    div.innerHTML = `
+                        <div class="cmd-item-title">
+                            <i class="fas ${item.icon}"></i>
+                            <div>
+                                <div>${item.title}</div>
+                                ${item.desc ? `<div style="font-size:0.65rem; color:var(--text-muted);">${item.desc}</div>` : ''}
+                            </div>
+                        </div>
+                        <span class="cmd-badge">${item.badge}</span>
+                    `;
+                    div.addEventListener('click', () => {
+                        item.action();
+                        closeCommandPalette();
+                    });
+                    $cmdResults.appendChild(div);
+                    if (isSelected) {
+                        selectedEl = div;
+                    }
+                });
+
+                if (selectedEl) {
+                    selectedEl.scrollIntoView({ block: 'nearest' });
+                }
+            }
+
+            // ============================================================
+            //  STORAGE & CONFIG LOADING (conf.json & bookmarks.json)
+            // ============================================================
+            let globalBookmarks = [];
+            const storageChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('futurelab_sync_channel') : null;
+
+            if (storageChannel) {
+                storageChannel.onmessage = (e) => {
+                    if (e.data && e.data.type === 'SYNC_STATE' && e.data.state) {
+                        applyStateData(e.data.state, false);
+                    }
+                };
+            }
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'futurelab-state' && e.newValue) {
+                    try {
+                        const parsed = JSON.parse(e.newValue);
+                        applyStateData(parsed, false);
+                    } catch (err) { }
+                }
+            });
+
+            function applyStateData(parsed, doSave = true) {
+                if (!parsed) return;
+                if (Array.isArray(parsed.widgets)) state.widgets = parsed.widgets;
+                if (parsed.background) state.background = parsed.background;
+                if (parsed.theme) state.theme = parsed.theme;
+                if (parsed.accentColor) state.accentColor = parsed.accentColor;
+                if (parsed.shape) state.shape = parsed.shape;
+                if (parsed.nextId) state.nextId = parsed.nextId;
+
+                document.documentElement.setAttribute('data-theme', state.theme || 'dark');
+                document.documentElement.style.setProperty('--neon-cyan', state.accentColor || '#00f0ff');
+                if ($accentPicker) $accentPicker.value = state.accentColor || '#00f0ff';
+
+                renderBackground();
+                applyGrid();
+                renderAllWidgets();
+
+                if (doSave) saveState(false);
+            }
+
+            function saveState(broadcast = true) {
+                const dataToSave = {
+                    theme: state.theme,
+                    accentColor: state.accentColor,
+                    shape: state.shape,
+                    background: state.background,
+                    gridCols: state.gridCols || 6,
+                    gridRows: state.gridRows || 4,
+                    nextId: state.nextId,
+                    widgets: state.widgets,
+                };
+                try {
+                    localStorage.setItem('futurelab-state', JSON.stringify(dataToSave));
+                } catch (e) { }
+
+                if (broadcast && storageChannel) {
+                    try {
+                        storageChannel.postMessage({ type: 'SYNC_STATE', state: dataToSave });
+                    } catch (err) { }
+                }
+            }
+
+            async function loadState() {
+                let confData = null;
+                let bookmarksData = null;
+
+                // 1. Fetch conf.json
+                try {
+                    const res = await fetch('conf.json');
+                    if (res.ok) confData = await res.json();
+                } catch (e) {
+                    console.warn('Unable to fetch conf.json:', e);
+                }
+
+                // 2. Fetch bookmarks.json
+                try {
+                    const res = await fetch('bookmarks.json');
+                    if (res.ok) bookmarksData = await res.json();
+                } catch (e) {
+                    console.warn('Unable to fetch bookmarks.json:', e);
+                }
+
+                if (bookmarksData && Array.isArray(bookmarksData)) {
+                    globalBookmarks = bookmarksData;
+                } else {
+                    globalBookmarks = [
+                        { label: 'GitHub', url: 'https://github.com', category: 'Development' },
+                        { label: 'YouTube', url: 'https://youtube.com', category: 'Media' },
+                        { label: 'Gmail', url: 'https://mail.google.com', category: 'Productivity' },
+                        { label: 'Reddit', url: 'https://reddit.com', category: 'Social' },
+                        { label: 'X / Twitter', url: 'https://x.com', category: 'Social' },
+                        { label: 'ChatGPT', url: 'https://chatgpt.com', category: 'AI' }
+                    ];
+                }
+
+                const savedState = localStorage.getItem('futurelab-state');
+                let localData = null;
+                if (savedState) {
+                    try { localData = JSON.parse(savedState); } catch (e) { }
+                }
+
+                const finalData = localData || confData || getDefaultConfig();
+
+                if (Array.isArray(finalData.widgets)) {
+                    finalData.widgets.forEach(w => {
+                        if (w.type === 'links' && (!w.data.links || w.data.links.length === 0)) {
+                            w.data.links = globalBookmarks;
+                        }
+                    });
+                }
+
+                applyStateData(finalData, false);
+            }
+
+            function getDefaultConfig() {
+                return {
+                    theme: 'dark',
+                    accentColor: '#00f0ff',
+                    shape: 'rounded',
+                    background: { type: 'preset', value: 'cyber-1', url: 'wallpaper/cyber-1.svg', blur: 2 },
+                    nextId: 10,
+                    widgets: [
+                        createWidget('clock', { col: 0, row: 0, w: 2, h: 1, data: { mode: 'digital' } }),
+                        createWidget('date', { col: 2, row: 0, w: 2, h: 1 }),
+                        createWidget('weather', { col: 4, row: 0, w: 2, h: 1, data: { temp: '24°C', condition: 'Sunny', city: 'San Francisco' } }),
+                        createWidget('search', { col: 0, row: 1, w: 4, h: 1, data: { engine: 'google' } }),
+                        createWidget('stats', { col: 4, row: 1, w: 2, h: 2 }),
+                        createWidget('links', { col: 0, row: 2, w: 4, h: 1, data: { links: globalBookmarks } }),
+                        createWidget('notes', { col: 0, row: 3, w: 3, h: 1, data: { notes: [{ text: 'Press Ctrl+K to open Command Palette 🚀', done: true }] } }),
+                        createWidget('quote', { col: 3, row: 3, w: 3, h: 1, data: { text: 'Focus on being productive instead of busy.', author: 'Tim Ferriss' } }),
+                    ]
+                };
+            }
+
+            function initDefaultWidgets() {
+                state.widgets = [
+                    createWidget('clock', { col: 0, row: 0, w: 2, h: 1, data: { mode: 'digital' } }),
+                    createWidget('date', { col: 2, row: 0, w: 2, h: 1 }),
+                    createWidget('weather', { col: 4, row: 0, w: 2, h: 1, data: { temp: '24°C', condition: 'Sunny', city: 'San Francisco' } }),
+                    createWidget('search', { col: 0, row: 1, w: 4, h: 1, data: { engine: 'google' } }),
+                    createWidget('stats', { col: 4, row: 1, w: 2, h: 2 }),
+                    createWidget('links', {
+                        col: 0, row: 2, w: 4, h: 1,
+                        data: {
+                            links: [
+                                { label: 'GitHub', url: 'https://github.com' },
+                                { label: 'YouTube', url: 'https://youtube.com' },
+                                { label: 'Gmail', url: 'https://mail.google.com' },
+                                { label: 'Reddit', url: 'https://reddit.com' },
+                                { label: 'X / Twitter', url: 'https://x.com' },
+                                { label: 'ChatGPT', url: 'https://chatgpt.com' },
+                            ]
+                        }
+                    }),
+                    createWidget('notes', {
+                        col: 0, row: 3, w: 3, h: 1,
+                        data: {
+                            notes: [
+                                { text: 'Press Ctrl+K to open Command Palette 🚀', done: true },
+                                { text: 'Customize widgets & accent colors in Settings ⚙️', done: false },
+                            ]
+                        }
+                    }),
+                    createWidget('quote', {
+                        col: 3, row: 3, w: 3, h: 1,
+                        data: {
+                            text: 'Focus on being productive instead of busy.',
+                            author: 'Tim Ferriss'
+                        }
+                    }),
+                ];
+                saveState();
+            }
+
+            function renderAllWidgets() {
+                $grid.innerHTML = '';
+                state.widgets.forEach(w => renderWidget(w));
+            }
+
+            // ============================================================
+            //  EVENT BINDINGS & INIT
+            // ============================================================
+            function bindEvents() {
+                window.addEventListener('mousemove', onPointerMove, { passive: false });
+                window.addEventListener('touchmove', onPointerMove, { passive: false });
+                window.addEventListener('mouseup', onPointerUp);
+                window.addEventListener('touchend', onPointerUp);
+
+                let resizeTimeout;
+                window.addEventListener('resize', () => {
+                    clearTimeout(resizeTimeout);
+                    resizeTimeout = setTimeout(applyGrid, 100);
+                });
+
+                $editToggle.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isOpen = $editPanel.classList.toggle('open');
+                    $editToggle.classList.toggle('active', isOpen);
+                    $editPanel.hidden = !isOpen;
+                });
+
+                $editPanel.addEventListener('click', (e) => e.stopPropagation());
+
+                $addWidgetBtns.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-type]');
+                    if (!btn) return;
+                    const type = btn.dataset.type;
+                    const spot = findFreeSpot(2, 1);
+                    addWidget(type, { col: spot.col, row: spot.row, w: 2, h: 1 });
+                });
+
+                if ($accentPicker) {
+                    $accentPicker.addEventListener('input', (e) => setAccentColor(e.target.value));
+                    $accentPicker.addEventListener('change', (e) => setAccentColor(e.target.value));
+                }
+
+                const $accentPresets = document.getElementById('accent-presets');
+                if ($accentPresets) {
+                    $accentPresets.addEventListener('click', (e) => {
+                        const dot = e.target.closest('.accent-dot');
+                        if (dot && dot.dataset.color) {
+                            setAccentColor(dot.dataset.color);
+                        }
+                    });
+                }
+
+                $shapeBtns.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-shape]');
+                    if (!btn) return;
+                    setWidgetShape(btn.dataset.shape);
+                });
+
+                $bgUrlApply.addEventListener('click', () => {
+                    const url = $bgUrlInput.value.trim();
+                    if (url) setBackgroundURL(url);
+                });
+
+                $bgUrlInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        const url = $bgUrlInput.value.trim();
+                        if (url) setBackgroundURL(url);
+                    }
+                });
+
+                $bgBlur.addEventListener('input', (e) => {
+                    const val = parseFloat(e.target.value);
+                    state.background.blur = val;
+                    updateBackgroundBlur();
+                    saveState();
+                });
+
+                $themeToggle.addEventListener('click', toggleTheme);
+
+                $backupExport.addEventListener('click', () => {
+                    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'futurelab-dashboard-backup.json';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                });
+
+                if ($saveConf) {
+                    $saveConf.addEventListener('click', () => {
+                        const dataToSave = {
+                            theme: state.theme,
+                            accentColor: state.accentColor,
+                            shape: state.shape,
+                            background: state.background,
+                            gridCols: state.gridCols || 6,
+                            gridRows: state.gridRows || 4,
+                            nextId: state.nextId,
+                            widgets: state.widgets,
+                        };
+                        const blob = new Blob([JSON.stringify(dataToSave, null, 2)], { type: 'application/json' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'conf.json';
+                        a.click();
+                        URL.revokeObjectURL(url);
+                    });
+                }
+
+                if ($saveBookmarks) {
+                    $saveBookmarks.addEventListener('click', () => {
+                        const linksWidget = state.widgets.find(w => w.type === 'links');
+                        const bookmarks = (linksWidget && linksWidget.data && linksWidget.data.links) ? linksWidget.data.links : globalBookmarks;
+                        const blob = new Blob([JSON.stringify(bookmarks, null, 2)], { type: 'application/json' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'bookmarks.json';
+                        a.click();
+                        URL.revokeObjectURL(url);
+                    });
+                }
+
+                $backupImport.addEventListener('click', () => $backupImportInput.click());
+                $backupImportInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (evt) => {
+                        try {
+                            const parsed = JSON.parse(evt.target.result);
+                            if (parsed && Array.isArray(parsed.widgets)) {
+                                Object.assign(state, parsed);
+                                saveState();
+                                init();
+                            }
+                        } catch { alert('Invalid backup JSON file.'); }
+                    };
+                    reader.readAsText(file);
+                    $backupImportInput.value = '';
+                });
+
+                $resetAll.addEventListener('click', () => {
+                    if (confirm('Are you sure you want to reset all dashboard settings and widgets?')) {
+                        localStorage.clear();
+                        state.widgets = [];
+                        state.background = { type: 'preset', value: 'cyber-1', url: '', blur: 2 };
+                        state.theme = 'dark';
+                        state.accentColor = '#00f0ff';
+                        state.shape = 'rounded';
+                        state.nextId = 1;
+
+                        setTheme('dark');
+                        setAccentColor('#00f0ff');
+                        setWidgetShape('rounded');
+                        buildBgPresetUI();
+                        renderBackground();
+                        initDefaultWidgets();
+                        applyGrid();
+                        renderAllWidgets();
+                    }
+                });
+
+                $cmdLauncherBtn.addEventListener('click', openCommandPalette);
+
+                $cmdInput.addEventListener('input', (e) => {
+                    cmdSelectedIndex = 0;
+                    renderCommandPalette(e.target.value);
+                });
+
+                $cmdInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        cmdSelectedIndex = (cmdSelectedIndex + 1) % Math.max(1, cmdCurrentItems.length);
+                        renderCommandPalette($cmdInput.value);
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        cmdSelectedIndex = (cmdSelectedIndex - 1 + cmdCurrentItems.length) % Math.max(1, cmdCurrentItems.length);
+                        renderCommandPalette($cmdInput.value);
+                    } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (cmdCurrentItems[cmdSelectedIndex]) {
+                            cmdCurrentItems[cmdSelectedIndex].action();
+                            closeCommandPalette();
+                        }
+                    }
+                });
+
+                $cmdPaletteModal.addEventListener('click', (e) => {
+                    if (e.target === $cmdPaletteModal) closeCommandPalette();
+                });
+
+                $calPrev.addEventListener('click', () => { calDate.setMonth(calDate.getMonth() - 1); renderCalendar(); });
+                $calNext.addEventListener('click', () => { calDate.setMonth(calDate.getMonth() + 1); renderCalendar(); });
+                $calClose.addEventListener('click', closeCalendar);
+                $calendarModal.addEventListener('click', (e) => {
+                    if (e.target === $calendarModal) closeCalendar();
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (!$contextMenu.contains(e.target)) hideContextMenu();
+                });
+
+                document.addEventListener('contextmenu', (e) => {
+                    if (!e.target.closest('.widget')) hideContextMenu();
+                });
+
+                window.addEventListener('keydown', (e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                        e.preventDefault();
+                        if ($cmdPaletteModal.classList.contains('open')) closeCommandPalette();
+                        else openCommandPalette();
+                    } else if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+                        e.preventDefault();
+                        openCommandPalette();
+                    } else if (e.key === 'Escape') {
+                        closeCalendar();
+                        closeCommandPalette();
+                        hideContextMenu();
+                        if ($editPanel.classList.contains('open')) {
+                            $editPanel.classList.remove('open');
+                            $editToggle.classList.remove('active');
+                            $editPanel.hidden = true;
+                        }
+                    } else if (e.altKey && e.key >= '1' && e.key <= '9') {
+                        const idx = parseInt(e.key, 10) - 1;
+                        const linksWidget = state.widgets.find(w => w.type === 'links');
+                        if (linksWidget && linksWidget.data.links && linksWidget.data.links[idx]) {
+                            e.preventDefault();
+                            window.open(linksWidget.data.links[idx].url, '_blank');
+                        }
+                    }
+                });
+            }
+
+            async function init() {
+                await loadState();
+                setTheme(state.theme);
+                setAccentColor(state.accentColor || '#00f0ff');
+                setWidgetShape(state.shape);
+                buildBgPresetUI();
+                renderBackground();
+                applyGrid();
+                renderAllWidgets();
+                bindEvents();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
