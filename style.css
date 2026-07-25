@@ -779,6 +779,29 @@
             color: var(--text-muted);
         }
 
+        .widget-quote .quote-refresh-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glass);
+            border-radius: 50%;
+            width: calc(26px * var(--w-scale, 1));
+            height: calc(26px * var(--w-scale, 1));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: calc(0.65rem * var(--w-scale, 1));
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 4px;
+        }
+
+        .widget-quote .quote-refresh-btn:hover {
+            color: var(--neon-cyan);
+            border-color: var(--neon-cyan);
+            background: var(--neon-cyan-dim);
+            transform: rotate(180deg);
+        }
+
         /* ===== New Daily Driver Widgets ===== */
 
         /* Pomodoro */

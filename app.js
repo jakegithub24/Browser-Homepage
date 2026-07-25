@@ -125,6 +125,26 @@
                 return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
             }
 
+            async function fetchZenQuote() {
+                const urls = [
+                    'https://zenquotes.io/api/random',
+                    'https://corsproxy.io/?https://zenquotes.io/api/random',
+                    'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://zenquotes.io/api/random')
+                ];
+                for (const url of urls) {
+                    try {
+                        const res = await fetch(url);
+                        if (res.ok) {
+                            const data = await res.json();
+                            if (Array.isArray(data) && data[0] && data[0].q && data[0].a) {
+                                return { text: data[0].q, author: data[0].a };
+                            }
+                        }
+                    } catch (e) { }
+                }
+                return null;
+            }
+
             function playAudioChime() {
                 try {
                     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -660,11 +680,49 @@
                     case 'quote': {
                         const div = document.createElement('div');
                         div.className = 'quote-body';
-                        const icon = document.createElement('i'); icon.className = 'fas fa-quote-left quote-icon';
-                        const text = document.createElement('p'); text.className = 'quote-text'; text.textContent = data.text || 'Focus on being productive instead of busy.';
-                        const author = document.createElement('span'); author.className = 'quote-author'; author.textContent = `— ${data.author || 'Tim Ferriss'}`;
-                        div.append(icon, text, author);
+
+                        const icon = document.createElement('i');
+                        icon.className = 'fas fa-quote-left quote-icon';
+
+                        const text = document.createElement('p');
+                        text.className = 'quote-text';
+                        text.textContent = data.text || "Don't let anyone define you. You define yourself.";
+
+                        const author = document.createElement('span');
+                        author.className = 'quote-author';
+                        author.textContent = `— ${data.author || 'Billie Jean King'}`;
+
+                        const refreshBtn = document.createElement('button');
+                        refreshBtn.className = 'quote-refresh-btn';
+                        refreshBtn.title = 'Get New ZenQuote';
+                        refreshBtn.innerHTML = '<i class="fas fa-sync-alt"></i>';
+
+                        div.append(icon, text, author, refreshBtn);
                         body.appendChild(div);
+
+                        const loadQuote = async () => {
+                            const iconEl = refreshBtn.querySelector('i');
+                            if (iconEl) iconEl.classList.add('fa-spin');
+                            const quote = await fetchZenQuote();
+                            if (iconEl) iconEl.classList.remove('fa-spin');
+                            if (quote) {
+                                widget.data.text = quote.text;
+                                widget.data.author = quote.author;
+                                text.textContent = quote.text;
+                                author.textContent = `— ${quote.author}`;
+                                saveState();
+                            }
+                        };
+
+                        // Auto-fetch on page load if set to auto mode (default)
+                        if (widget.data.quoteMode !== 'static') {
+                            loadQuote();
+                        }
+
+                        refreshBtn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            loadQuote();
+                        });
                         break;
                     }
 
@@ -1541,14 +1599,24 @@
                         </div>
                     `;
                 } else if (widget.type === 'quote') {
+                    const isStatic = widget.data.quoteMode === 'static';
                     html += `
                         <div class="cfg-section">
-                            <label>Quote Text</label>
-                            <input type="text" id="cfg-quote-text" class="cfg-input" value="${widget.data.text || ''}">
+                            <label>Quote Generation Mode</label>
+                            <select id="cfg-quote-mode" class="cfg-select">
+                                <option value="auto" ${!isStatic ? 'selected' : ''}>Auto-Generate (ZenQuotes API on refresh)</option>
+                                <option value="static" ${isStatic ? 'selected' : ''}>Static Custom Quote</option>
+                            </select>
                         </div>
-                        <div class="cfg-section">
-                            <label>Quote Author</label>
-                            <input type="text" id="cfg-quote-author" class="cfg-input" value="${widget.data.author || ''}">
+                        <div id="cfg-quote-static-fields" style="${isStatic ? '' : 'display:none;'}">
+                            <div class="cfg-section" style="margin-top:6px;">
+                                <label>Static Quote Text</label>
+                                <input type="text" id="cfg-quote-text" class="cfg-input" value="${widget.data.text || ''}">
+                            </div>
+                            <div class="cfg-section" style="margin-top:6px;">
+                                <label>Static Quote Author</label>
+                                <input type="text" id="cfg-quote-author" class="cfg-input" value="${widget.data.author || ''}">
+                            </div>
                         </div>
                     `;
                 } else if (widget.type === 'weather') {
@@ -1633,6 +1701,16 @@
                 }
 
                 $body.innerHTML = html;
+
+                if (widget.type === 'quote') {
+                    const qmSelect = document.getElementById('cfg-quote-mode');
+                    const staticFields = document.getElementById('cfg-quote-static-fields');
+                    if (qmSelect && staticFields) {
+                        qmSelect.onchange = () => {
+                            staticFields.style.display = qmSelect.value === 'static' ? 'block' : 'none';
+                        };
+                    }
+                }
 
                 if (widget.type === 'links') {
                     const $itemsList = document.getElementById('cfg-items-list');
@@ -1752,8 +1830,10 @@
                         const txtEl = document.getElementById('cfg-text');
                         if (txtEl) widget.data.text = txtEl.value;
                     } else if (widget.type === 'quote') {
+                        const qmEl = document.getElementById('cfg-quote-mode');
                         const tEl = document.getElementById('cfg-quote-text');
                         const aEl = document.getElementById('cfg-quote-author');
+                        if (qmEl) widget.data.quoteMode = qmEl.value;
                         if (tEl) widget.data.text = tEl.value;
                         if (aEl) widget.data.author = aEl.value;
                     } else if (widget.type === 'weather') {
