@@ -125,24 +125,60 @@
                 return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
             }
 
+            const FALLBACK_QUOTES = [
+                { text: "Don't let anyone define you. You define yourself.", author: "Billie Jean King" },
+                { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
+                { text: "It always seems impossible until it's done.", author: "Nelson Mandela" },
+                { text: "Focus on being productive instead of busy.", author: "Tim Ferriss" },
+                { text: "Do what you can, with what you have, where you are.", author: "Theodore Roosevelt" },
+                { text: "Your time is limited, so don't waste it living someone else's life.", author: "Steve Jobs" },
+                { text: "Action is the foundational key to all success.", author: "Pablo Picasso" },
+                { text: "Simplicity is the soul of efficiency.", author: "Austin Freeman" },
+                { text: "Everything you've ever wanted is on the other side of fear.", author: "George Addair" },
+                { text: "Quality is not an act, it is a habit.", author: "Aristotle" },
+                { text: "Turn your wounds into wisdom.", author: "Oprah Winfrey" },
+                { text: "Doubt kills more dreams than failure ever will.", author: "Suzy Kassem" },
+                { text: "Be so good they can't ignore you.", author: "Steve Martin" },
+                { text: "Dream big and dare to fail.", author: "Norman Vaughan" },
+                { text: "Make each day your masterpiece.", author: "John Wooden" },
+                { text: "Knowledge speaks, but wisdom listens.", author: "Jimi Hendrix" },
+            ];
+
             async function fetchZenQuote() {
-                const urls = [
-                    'https://zenquotes.io/api/random',
-                    'https://corsproxy.io/?https://zenquotes.io/api/random',
-                    'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://zenquotes.io/api/random')
-                ];
-                for (const url of urls) {
+                const fetchWithTimeout = async (url, ms = 1200) => {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), ms);
                     try {
-                        const res = await fetch(url);
-                        if (res.ok) {
-                            const data = await res.json();
-                            if (Array.isArray(data) && data[0] && data[0].q && data[0].a) {
-                                return { text: data[0].q, author: data[0].a };
+                        const res = await fetch(url, { signal: controller.signal });
+                        clearTimeout(timeoutId);
+                        if (!res.ok) return null;
+                        let data = await res.json();
+                        if (data && typeof data.contents === 'string') {
+                            try { data = JSON.parse(data.contents); } catch (e) { }
+                        }
+                        if (Array.isArray(data) && data.length > 0 && data[0] && data[0].q) {
+                            const qText = data[0].q.trim();
+                            const aText = (data[0].a || 'Unknown').trim();
+                            if (!qText.toLowerCase().includes('too many requests')) {
+                                return { text: qText, author: aText };
                             }
                         }
                     } catch (e) { }
+                    return null;
+                };
+
+                const endpoints = [
+                    'https://api.allorigins.win/get?url=' + encodeURIComponent('https://zenquotes.io/api/random'),
+                    'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent('https://zenquotes.io/api/random'),
+                    'https://zenquotes.io/api/random'
+                ];
+
+                for (const url of endpoints) {
+                    const result = await fetchWithTimeout(url, 1200);
+                    if (result) return result;
                 }
-                return null;
+
+                return FALLBACK_QUOTES[Math.floor(Math.random() * FALLBACK_QUOTES.length)];
             }
 
             function playAudioChime() {
@@ -411,10 +447,10 @@
                         break;
                     case 'habits':
                         widget.data.habits = widget.data.habits || [
-                            { id: 1, title: 'Drink Water 💧', done: false, streak: 3 },
-                            { id: 2, title: 'Read 20 mins 📚', done: false, streak: 5 },
-                            { id: 3, title: 'Code Daily 💻', done: true, streak: 12 },
-                            { id: 4, title: 'Workout 🏋️', done: false, streak: 2 },
+                            { id: 1, title: 'Drink Water (8 Glasses) 💧', count: 0, target: 8, done: false, streak: 3 },
+                            { id: 2, title: 'Read 20 Mins 📚', count: 0, target: 20, done: false, streak: 5 },
+                            { id: 3, title: 'Code Daily 💻', count: 1, target: 1, done: true, streak: 12 },
+                            { id: 4, title: 'Workout 🏋️', count: 0, target: 1, done: false, streak: 2 },
                         ];
                         break;
                     case 'calculator':
@@ -970,31 +1006,112 @@
                     case 'habits': {
                         const list = document.createElement('div');
                         list.className = 'habits-list';
-                        (data.habits || []).forEach(habit => {
+
+                        const habits = data.habits || [];
+                        habits.forEach(habit => {
+                            let tgt = parseInt(habit.target, 10);
+                            if (isNaN(tgt) || tgt <= 1) {
+                                const titleMatch = (habit.title || '').match(/(\d+)/);
+                                if (titleMatch && parseInt(titleMatch[1], 10) > 1) {
+                                    tgt = parseInt(titleMatch[1], 10);
+                                } else {
+                                    const lowerTitle = (habit.title || '').toLowerCase();
+                                    if (lowerTitle.includes('water')) tgt = 8;
+                                    else if (lowerTitle.includes('read')) tgt = 20;
+                                    else if (lowerTitle.includes('workout') || lowerTitle.includes('exercise')) tgt = 5;
+                                    else tgt = 1;
+                                }
+                            }
+                            habit.target = tgt;
+
+                            let cnt = parseInt(habit.count, 10);
+                            if (isNaN(cnt) || cnt < 0) cnt = habit.done ? habit.target : 0;
+                            habit.count = cnt;
+
+                            habit.done = habit.count >= habit.target;
+                        });
+
+                        const activeHabits = habits.filter(h => !h.done);
+                        const completedHabits = habits.filter(h => h.done);
+
+                        const createHabitEl = (habit) => {
                             const item = document.createElement('div');
-                            item.className = 'habit-item';
-                            const left = document.createElement('div'); left.className = 'habit-left';
-                            const check = document.createElement('div');
-                            check.className = `habit-check${habit.done ? ' done' : ''}`;
-                            check.textContent = '✓';
-                            check.addEventListener('click', () => {
-                                habit.done = !habit.done;
-                                habit.streak = habit.done ? (habit.streak || 0) + 1 : Math.max(0, (habit.streak || 1) - 1);
+                            item.className = `habit-item${habit.done ? ' completed' : ''}`;
+
+                            const left = document.createElement('div');
+                            left.className = 'habit-left';
+
+                            const title = document.createElement('span');
+                            title.className = 'habit-title';
+                            title.textContent = habit.title;
+                            left.appendChild(title);
+
+                            const right = document.createElement('div');
+                            right.className = 'habit-right';
+
+                            const counterBox = document.createElement('div');
+                            counterBox.className = 'habit-counter';
+
+                            const decBtn = document.createElement('button');
+                            decBtn.className = 'habit-btn dec';
+                            decBtn.textContent = '-';
+                            decBtn.title = 'Decrement count';
+                            decBtn.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                if (habit.count > 0) {
+                                    const wasDone = habit.done;
+                                    habit.count--;
+                                    habit.done = habit.count >= habit.target;
+                                    if (wasDone && !habit.done) {
+                                        habit.streak = Math.max(0, (habit.streak || 1) - 1);
+                                    }
+                                    saveState();
+                                    populateWidgetBody(widget, body);
+                                }
+                            });
+
+                            const countVal = document.createElement('span');
+                            countVal.className = 'habit-count-val';
+                            countVal.textContent = `${habit.count}/${habit.target}`;
+
+                            const incBtn = document.createElement('button');
+                            incBtn.className = 'habit-btn inc';
+                            incBtn.textContent = '+';
+                            incBtn.title = 'Increment count';
+                            incBtn.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                const wasDone = habit.done;
+                                habit.count++;
+                                habit.done = habit.count >= habit.target;
+                                if (!wasDone && habit.done) {
+                                    habit.streak = (habit.streak || 0) + 1;
+                                }
                                 saveState();
                                 populateWidgetBody(widget, body);
                             });
 
-                            const title = document.createElement('span');
-                            title.textContent = habit.title;
-                            left.append(check, title);
+                            counterBox.append(decBtn, countVal, incBtn);
 
                             const streak = document.createElement('span');
                             streak.className = 'habit-streak';
                             streak.textContent = `${habit.streak || 0}d 🔥`;
 
-                            item.append(left, streak);
-                            list.appendChild(item);
-                        });
+                            right.append(counterBox, streak);
+                            item.append(left, right);
+                            return item;
+                        };
+
+                        activeHabits.forEach(h => list.appendChild(createHabitEl(h)));
+
+                        if (completedHabits.length > 0) {
+                            if (activeHabits.length > 0) {
+                                const hr = document.createElement('hr');
+                                hr.className = 'habit-divider';
+                                list.appendChild(hr);
+                            }
+                            completedHabits.forEach(h => list.appendChild(createHabitEl(h)));
+                        }
+
                         body.appendChild(list);
                         break;
                     }
@@ -1130,7 +1247,7 @@
                         count.textContent = `${area.value.length} chars`;
 
                         const copyBtn = document.createElement('button');
-                        copyBtn.className = 'note-del';
+                        copyBtn.className = 'scratchpad-copy-btn';
                         copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy';
                         copyBtn.addEventListener('click', () => {
                             navigator.clipboard.writeText(area.value);
@@ -1754,20 +1871,34 @@
                     const habits = widget.data.habits || [];
                     const renderHabits = () => {
                         $itemsList.innerHTML = '';
+                        if (habits.length > 0) {
+                            const headerRow = document.createElement('div');
+                            headerRow.className = 'cfg-header-row';
+                            headerRow.style.cssText = 'display:flex; gap:8px; font-size:0.7rem; font-weight:600; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px; padding:0 4px;';
+                            headerRow.innerHTML = `
+                                <span style="flex:1;">Habit Title</span>
+                                <span style="width:75px; text-align:center;">Target</span>
+                                <span style="width:75px; text-align:center;">Streak</span>
+                                <span style="width:34px;"></span>
+                            `;
+                            $itemsList.appendChild(headerRow);
+                        }
                         habits.forEach((h, idx) => {
                             const row = document.createElement('div');
                             row.className = 'cfg-row';
+                            row.style.cssText = 'display:flex; gap:8px; align-items:center; margin-bottom:6px;';
                             row.innerHTML = `
-                                <input type="text" class="cfg-input cfg-txt" placeholder="Habit title" value="${h.title}">
-                                <input type="number" class="cfg-input cfg-streak" style="width:70px;" placeholder="Streak" value="${h.streak || 0}">
-                                <button type="button" class="btn-secondary" style="color:#ff5555; padding:6px 10px;"><i class="fas fa-trash"></i></button>
+                                <input type="text" class="cfg-input cfg-txt" style="flex:1;" placeholder="Habit title (e.g. Drink Water)" value="${h.title}">
+                                <input type="number" class="cfg-input cfg-target" min="1" style="width:75px; text-align:center;" placeholder="Target" value="${h.target || 1}" title="Daily Target Count (Goal)">
+                                <input type="number" class="cfg-input cfg-streak" min="0" style="width:75px; text-align:center;" placeholder="Streak" value="${h.streak || 0}" title="Streak Days">
+                                <button type="button" class="btn-secondary" style="color:#ff5555; padding:6px 10px;" title="Delete Habit"><i class="fas fa-trash"></i></button>
                             `;
                             row.querySelector('button').onclick = () => { habits.splice(idx, 1); renderHabits(); };
                             $itemsList.appendChild(row);
                         });
                     };
                     renderHabits();
-                    document.getElementById('cfg-add-item').onclick = () => { habits.push({ id: Date.now(), title: 'New Habit ⚡', done: false, streak: 0 }); renderHabits(); };
+                    document.getElementById('cfg-add-item').onclick = () => { habits.push({ id: Date.now(), title: 'New Habit ⚡', done: false, streak: 0, count: 0, target: 1 }); renderHabits(); };
                 } else if (widget.type === 'ticker' || widget.type === 'crypto') {
                     const $itemsList = document.getElementById('cfg-items-list');
                     const assets = widget.data.watchlist || widget.data.items || [];
@@ -1862,12 +1993,24 @@
                         widget.data.items = newItems;
                     } else if (widget.type === 'habits') {
                         const txts = $body.querySelectorAll('.cfg-txt');
+                        const targets = $body.querySelectorAll('.cfg-target');
                         const streaks = $body.querySelectorAll('.cfg-streak');
                         const newHabits = [];
                         txts.forEach((t, idx) => {
                             const val = t.value.trim();
+                            const tgt = parseInt(targets[idx]?.value, 10) || 1;
                             const stk = parseInt(streaks[idx]?.value, 10) || 0;
-                            if (val) newHabits.push({ id: Date.now() + idx, title: val, done: false, streak: stk });
+                            const existingHabit = (widget.data.habits || [])[idx] || {};
+                            if (val) {
+                                newHabits.push({
+                                    id: existingHabit.id || (Date.now() + idx),
+                                    title: val,
+                                    done: existingHabit.done || false,
+                                    count: typeof existingHabit.count === 'number' ? existingHabit.count : 0,
+                                    target: Math.max(1, tgt),
+                                    streak: stk
+                                });
+                            }
                         });
                         widget.data.habits = newHabits;
                     } else if (widget.type === 'ticker' || widget.type === 'crypto') {

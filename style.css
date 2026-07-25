@@ -873,12 +873,16 @@
         }
 
         /* Habits */
-        .widget-habits .habits-list {
+        .widget-habits,
+        .habits-list {
+            flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 5px;
             overflow-y: auto;
-            max-height: 140px;
+            min-height: 0;
+            height: 100%;
+            padding-right: 2px;
         }
 
         .widget-habits .habit-item {
@@ -921,6 +925,71 @@
             background: var(--neon-cyan);
             color: #000;
             box-shadow: 0 0 8px var(--neon-cyan-dim);
+        }
+
+        .widget-habits .habit-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .widget-habits .habit-counter {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-glass);
+            border-radius: 6px;
+            padding: 1px 4px;
+        }
+
+        .widget-habits .habit-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: none;
+            color: var(--text-primary);
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.65rem;
+            font-weight: bold;
+            line-height: 1;
+            transition: all 0.15s ease;
+        }
+
+        .widget-habits .habit-btn:hover {
+            background: var(--neon-cyan);
+            color: #000;
+        }
+
+        .widget-habits .habit-count-val {
+            font-size: 0.65rem;
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+            min-width: 14px;
+            text-align: center;
+            padding: 0 2px;
+        }
+
+        .widget-habits .habit-item.completed {
+            opacity: 0.65;
+            background: rgba(0, 240, 255, 0.04);
+            border-color: rgba(0, 240, 255, 0.15);
+        }
+
+        .widget-habits .habit-item.completed .habit-title {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .widget-habits .habit-divider {
+            border: none;
+            border-top: 1px dashed rgba(255, 255, 255, 0.15);
+            margin: 6px 0;
+            width: 100%;
         }
 
         .widget-habits .habit-streak {
@@ -1138,7 +1207,33 @@
             align-items: center;
             font-size: 0.62rem;
             color: var(--text-muted);
-            margin-top: 2px;
+            margin-top: 4px;
+        }
+
+        .widget-scratchpad .scratchpad-copy-btn {
+            background: rgba(0, 240, 255, 0.1);
+            border: 1px solid var(--neon-cyan-dim);
+            color: var(--neon-cyan);
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.68rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        .widget-scratchpad .scratchpad-copy-btn:hover {
+            background: var(--neon-cyan);
+            color: #000;
+            box-shadow: 0 0 10px var(--neon-cyan-dim);
+        }
+
+        .widget-scratchpad .scratchpad-copy-btn:active {
+            transform: scale(0.95);
         }
 
         /* ===== Interactive Canvas ===== */
@@ -1430,6 +1525,45 @@
 
         .widget-config-card .modal-header h3 i {
             color: var(--neon-cyan);
+        }
+
+        /* Modal Close Button */
+        .modal-close,
+        #widget-config-close,
+        #cal-close,
+        #panel-close {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-glass);
+            color: var(--text-secondary);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            outline: none;
+            flex-shrink: 0;
+        }
+
+        .modal-close:hover,
+        #widget-config-close:hover,
+        #cal-close:hover,
+        #panel-close:hover {
+            background: rgba(255, 68, 102, 0.2);
+            border-color: #ff4466;
+            color: #ff4466;
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 0 16px rgba(255, 68, 102, 0.4);
+        }
+
+        .modal-close:active,
+        #widget-config-close:active,
+        #cal-close:active,
+        #panel-close:active {
+            transform: scale(0.95);
         }
 
         .widget-config-card .modal-body {
