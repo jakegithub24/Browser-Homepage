@@ -2010,14 +2010,20 @@
             });
 
             function openCalendar() {
+                if (!$calendarModal) return;
                 $calendarModal.hidden = false;
-                requestAnimationFrame(() => $calendarModal.classList.add('open'));
+                $calendarModal.removeAttribute('hidden');
+                $calendarModal.style.display = 'flex';
+                $calendarModal.classList.add('open');
                 renderCalendar();
             }
 
             function closeCalendar() {
+                if (!$calendarModal) return;
                 $calendarModal.classList.remove('open');
+                $calendarModal.style.display = 'none';
                 $calendarModal.hidden = true;
+                $calendarModal.setAttribute('hidden', '');
             }
 
             function renderCalendar() {
@@ -2049,24 +2055,66 @@
             //  COMMAND PALETTE
             // ============================================================
             function openCommandPalette() {
-                $cmdPaletteModal.hidden = false;
-                requestAnimationFrame(() => $cmdPaletteModal.classList.add('open'));
-                $cmdInput.value = '';
+                const modalEl = document.getElementById('cmd-palette-modal');
+                const inputEl = document.getElementById('cmd-input');
+                if (modalEl) {
+                    modalEl.hidden = false;
+                    modalEl.removeAttribute('hidden');
+                    modalEl.style.display = 'flex';
+                    modalEl.classList.add('open');
+                }
+                if (inputEl) {
+                    inputEl.value = '';
+                    setTimeout(() => inputEl.focus(), 30);
+                }
                 cmdSelectedIndex = 0;
                 renderCommandPalette('');
-                setTimeout(() => $cmdInput.focus(), 50);
             }
 
             function closeCommandPalette() {
-                $cmdPaletteModal.classList.remove('open');
-                $cmdPaletteModal.hidden = true;
+                const modalEl = document.getElementById('cmd-palette-modal');
+                if (modalEl) {
+                    modalEl.classList.remove('open');
+                    modalEl.style.display = 'none';
+                    modalEl.hidden = true;
+                    modalEl.setAttribute('hidden', '');
+                }
             }
 
             function renderCommandPalette(query) {
-                const q = query.trim().toLowerCase();
+                const q = (query || '').trim().toLowerCase();
                 let items = [];
 
-                // Check Math Evaluator
+                // 1. Slash Commands & Widget Suggestions
+                const slashCommands = [
+                    { cmd: '/add calendar widget', name: 'Add Calendar Widget', icon: 'fa-calendar-alt', action: () => addWidget('date', { w: 2, h: 1 }), badge: '/add' },
+                    { cmd: '/add clock widget', name: 'Add Digital Clock Widget', icon: 'fa-clock', action: () => addWidget('clock', { w: 2, h: 1 }), badge: '/add' },
+                    { cmd: '/add quote widget', name: 'Add Inspirational Quote Widget', icon: 'fa-quote-left', action: () => addWidget('quote', { w: 2, h: 1 }), badge: '/add' },
+                    { cmd: '/add weather widget', name: 'Add Weather Forecast Widget', icon: 'fa-cloud-sun', action: () => addWidget('weather', { w: 2, h: 1 }), badge: '/add' },
+                    { cmd: '/add notes widget', name: 'Add Sticky Notes Widget', icon: 'fa-edit', action: () => addWidget('notes', { w: 2, h: 2 }), badge: '/add' },
+                    { cmd: '/add todo widget', name: 'Add Task Checklist Widget', icon: 'fa-tasks', action: () => addWidget('todo', { w: 2, h: 2 }), badge: '/add' },
+                    { cmd: '/add search widget', name: 'Add Search Bar Widget', icon: 'fa-search', action: () => addWidget('search', { w: 3, h: 1 }), badge: '/add' },
+                    { cmd: '/add links widget', name: 'Add Bookmarks Grid Widget', icon: 'fa-bookmark', action: () => addWidget('links', { w: 2, h: 2 }), badge: '/add' },
+                    { cmd: '/add pomodoro widget', name: 'Add Pomodoro Focus Timer Widget', icon: 'fa-stopwatch', action: () => addWidget('pomodoro', { w: 2, h: 1 }), badge: '/add' },
+                    { cmd: '/add habits widget', name: 'Add Habit Tracker Widget', icon: 'fa-fire', action: () => addWidget('habits', { w: 2, h: 1 }), badge: '/add' },
+                    { cmd: '/add calculator widget', name: 'Add Mini Calculator Widget', icon: 'fa-calculator', action: () => addWidget('calculator', { w: 2, h: 2 }), badge: '/add' },
+                    { cmd: '/add ambient widget', name: 'Add Ambient Sound Generator', icon: 'fa-headphones', action: () => addWidget('ambient', { w: 2, h: 1 }), badge: '/add' },
+                    { cmd: '/add news widget', name: 'Add HackerNews Tech Feed', icon: 'fa-newspaper', action: () => addWidget('news', { w: 3, h: 2 }), badge: '/add' },
+                    { cmd: '/add crypto widget', name: 'Add Crypto Watchlist Widget', icon: 'fa-coins', action: () => addWidget('crypto', { w: 2, h: 1 }), badge: '/add' },
+                    { cmd: '/calendar', name: 'Open Interactive Calendar View', icon: 'fa-calendar-alt', action: openCalendar, badge: 'Modal' },
+                    { cmd: '/theme dark', name: 'Set Theme to Dark Neon', icon: 'fa-moon', action: () => { state.theme = 'dark'; applyTheme(); saveState(); }, badge: 'Theme' },
+                    { cmd: '/theme light', name: 'Set Theme to Light Horizon', icon: 'fa-sun', action: () => { state.theme = 'light'; applyTheme(); saveState(); }, badge: 'Theme' },
+                    { cmd: '/edit', name: 'Toggle Dashboard Edit Mode', icon: 'fa-pen', action: () => { if ($editPanel) { $editPanel.classList.toggle('open'); $editPanel.hidden = !$editPanel.hidden; } }, badge: 'Action' },
+                    {
+                        cmd: '/settings', name: 'Open Dashboard Customizer', icon: 'fa-cog', action: () => {
+                            $editPanel.classList.add('open');
+                            $editToggle.classList.add('active');
+                            $editPanel.hidden = false;
+                        }, badge: 'Settings'
+                    },
+                ];
+
+                // 2. Math Evaluator
                 if (q && /^[0-9+\-*/().\s^%]+$/.test(q)) {
                     try {
                         const exprClean = q.replace(/\^/g, '**');
@@ -2083,22 +2131,20 @@
                     } catch { }
                 }
 
-                // Bangs Search
-                const firstWord = q.split(' ')[0];
-                if (BANGS[firstWord]) {
-                    const bangQuery = q.slice(firstWord.length).trim();
-                    items.push({
-                        icon: 'fa-search',
-                        title: `Search ${BANGS[firstWord].name} for "${bangQuery || '...'}"`,
-                        action: () => {
-                            if (bangQuery) window.open(BANGS[firstWord].url + encodeURIComponent(bangQuery), '_blank');
-                        },
-                        badge: BANGS[firstWord].name
-                    });
-                }
+                // 3. Filter Suggestions
+                slashCommands.forEach(sc => {
+                    if (!q || sc.cmd.toLowerCase().includes(q) || sc.name.toLowerCase().includes(q)) {
+                        items.push({
+                            icon: sc.icon,
+                            title: `${sc.cmd} — ${sc.name}`,
+                            action: sc.action,
+                            badge: sc.badge
+                        });
+                    }
+                });
 
-                // Link Bookmarks Search
-                state.widgets.filter(w => w.type === 'links').forEach(w => {
+                // 4. Bookmarks Search
+                (state.widgets || []).filter(w => w.type === 'links').forEach(w => {
                     (w.data.links || []).forEach(link => {
                         if (!q || link.label.toLowerCase().includes(q) || link.url.toLowerCase().includes(q)) {
                             items.push({
@@ -2112,38 +2158,7 @@
                     });
                 });
 
-                // System Commands
-                const commands = [
-                    { name: 'Toggle Theme (Light / Dark)', icon: 'fa-adjust', action: toggleTheme, badge: 'System' },
-                    { name: 'Add Pomodoro Focus Timer Widget', icon: 'fa-stopwatch', action: () => addWidget('pomodoro', { w: 2, h: 1 }), badge: 'Widget' },
-                    { name: 'Add Habit Tracker Widget', icon: 'fa-fire', action: () => addWidget('habits', { w: 2, h: 1 }), badge: 'Widget' },
-                    { name: 'Add Mini Calculator Widget', icon: 'fa-calculator', action: () => addWidget('calculator', { w: 2, h: 2 }), badge: 'Widget' },
-                    { name: 'Add Ambient Sound Generator', icon: 'fa-headphones', action: () => addWidget('ambient', { w: 2, h: 1 }), badge: 'Widget' },
-                    { name: 'Add HackerNews Tech Feed', icon: 'fa-newspaper', action: () => addWidget('news', { w: 3, h: 2 }), badge: 'Widget' },
-                    { name: 'Add Crypto Watchlist Widget', icon: 'fa-coins', action: () => addWidget('crypto', { w: 2, h: 1 }), badge: 'Widget' },
-                    { name: 'Add Scratchpad Notes Widget', icon: 'fa-sticky-note', action: () => addWidget('scratchpad', { w: 2, h: 1 }), badge: 'Widget' },
-                    { name: 'Open Calendar Modal', icon: 'fa-calendar', action: openCalendar, badge: 'Modal' },
-                    {
-                        name: 'Open Dashboard Settings', icon: 'fa-cog', action: () => {
-                            $editPanel.classList.add('open');
-                            $editToggle.classList.add('active');
-                            $editPanel.hidden = false;
-                        }, badge: 'Settings'
-                    },
-                ];
-
-                commands.forEach(cmd => {
-                    if (!q || cmd.name.toLowerCase().includes(q)) {
-                        items.push({
-                            icon: cmd.icon,
-                            title: cmd.name,
-                            action: cmd.action,
-                            badge: cmd.badge
-                        });
-                    }
-                });
-
-                // General Web Search Fallback
+                // 5. Fallback Web Search
                 if (q && items.length === 0) {
                     items.push({
                         icon: 'fa-globe',
@@ -2156,34 +2171,36 @@
                 cmdCurrentItems = items;
                 cmdSelectedIndex = clamp(cmdSelectedIndex, 0, Math.max(0, items.length - 1));
 
-                $cmdResults.innerHTML = '';
-                let selectedEl = null;
-                items.forEach((item, idx) => {
-                    const div = document.createElement('div');
-                    const isSelected = idx === cmdSelectedIndex;
-                    div.className = `cmd-item${isSelected ? ' selected' : ''}`;
-                    div.innerHTML = `
-                        <div class="cmd-item-title">
-                            <i class="fas ${item.icon}"></i>
-                            <div>
-                                <div>${item.title}</div>
-                                ${item.desc ? `<div style="font-size:0.65rem; color:var(--text-muted);">${item.desc}</div>` : ''}
+                const resultsEl = document.getElementById('cmd-results');
+                if (resultsEl) {
+                    resultsEl.innerHTML = '';
+                    let selectedEl = null;
+                    items.forEach((item, idx) => {
+                        const div = document.createElement('div');
+                        const isSelected = idx === cmdSelectedIndex;
+                        div.className = `cmd-item${isSelected ? ' selected' : ''}`;
+                        div.innerHTML = `
+                            <div class="cmd-item-title">
+                                <i class="fas ${item.icon}"></i>
+                                <div>
+                                    <div>${item.title}</div>
+                                    ${item.desc ? `<div style="font-size:0.65rem; color:var(--text-muted);">${item.desc}</div>` : ''}
+                                </div>
                             </div>
-                        </div>
-                        <span class="cmd-badge">${item.badge}</span>
-                    `;
-                    div.addEventListener('click', () => {
-                        item.action();
-                        closeCommandPalette();
+                            <span class="cmd-badge">${item.badge}</span>
+                        `;
+                        div.onmousedown = (e) => {
+                            e.preventDefault();
+                            item.action();
+                            closeCommandPalette();
+                        };
+                        resultsEl.appendChild(div);
+                        if (isSelected) selectedEl = div;
                     });
-                    $cmdResults.appendChild(div);
-                    if (isSelected) {
-                        selectedEl = div;
-                    }
-                });
 
-                if (selectedEl) {
-                    selectedEl.scrollIntoView({ block: 'nearest' });
+                    if (selectedEl) {
+                        selectedEl.scrollIntoView({ block: 'nearest' });
+                    }
                 }
             }
 
