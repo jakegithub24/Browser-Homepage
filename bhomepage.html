@@ -1,0 +1,3768 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="FutureLab — A customizable grid dashboard with widgets, themes, and draggable layouts.">
+    <meta name="theme-color" content="#0a0a0f">
+    <title>FutureLab · Grid Dashboard</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* ============================================
+   FutureLab · Grid Dashboard Styles
+   ============================================ */
+
+        /* ===== CSS Custom Properties ===== */
+        :root {
+            --font-primary: 'Inter', sans-serif;
+            --font-display: 'Outfit', sans-serif;
+            --font-mono: 'Space Mono', monospace;
+
+            --bg-primary: #0a0a0f;
+            --bg-secondary: rgba(18, 18, 30, 0.72);
+            --bg-glass: rgba(20, 20, 40, 0.55);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --text-primary: #f0f0f8;
+            --text-secondary: #b0b0cc;
+            --text-muted: #6a6a8a;
+            --shadow-color: rgba(0, 0, 0, 0.6);
+
+            --neon-cyan: #00f0ff;
+            --neon-magenta: #ff00e5;
+            --neon-green: #00ff88;
+            --neon-cyan-dim: rgba(0, 240, 255, 0.15);
+            --neon-magenta-dim: rgba(255, 0, 229, 0.12);
+            --neon-green-dim: rgba(0, 255, 136, 0.10);
+
+            --glass-blur: 20px;
+            --widget-radius: 18px;
+            --transition-speed: 0.35s;
+
+            --bg-overlay: rgba(0, 0, 0, 0.45);
+            --scrollbar-track: #1a1a2e;
+            --scrollbar-thumb: #2a2a4a;
+
+            --cell-size: 140px;
+            --gap: 12px;
+            --grid-padding: 20px;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f4f4fa;
+            --bg-secondary: rgba(255, 255, 255, 0.75);
+            --bg-glass: rgba(255, 255, 255, 0.60);
+            --border-glass: rgba(0, 0, 0, 0.06);
+            --text-primary: #1a1a2e;
+            --text-secondary: #3a3a5a;
+            --text-muted: #7a7a9a;
+            --shadow-color: rgba(0, 0, 0, 0.10);
+            --neon-cyan: #0088cc;
+            --neon-magenta: #cc00aa;
+            --neon-green: #00aa66;
+            --neon-cyan-dim: rgba(0, 136, 204, 0.12);
+            --neon-magenta-dim: rgba(204, 0, 170, 0.10);
+            --neon-green-dim: rgba(0, 170, 102, 0.08);
+            --bg-overlay: rgba(255, 255, 255, 0.35);
+            --scrollbar-track: #e0e0ec;
+            --scrollbar-thumb: #c0c0d6;
+        }
+
+        /* ===== Reset & Base ===== */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: var(--font-primary);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background var(--transition-speed) ease, color var(--transition-speed) ease;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--scrollbar-track);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--scrollbar-thumb);
+            border-radius: 8px;
+        }
+
+        /* ===== Background ===== */
+        #bg-container {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            background: var(--bg-primary);
+            transition: background var(--transition-speed) ease;
+        }
+
+        #bg-container .bg-slide {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 800ms ease-in-out, transform 10s ease-out;
+            transform: scale(1.02);
+            pointer-events: none;
+            will-change: transform, opacity, filter;
+        }
+
+        #bg-container .bg-slide.active {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        #bg-container .bg-slide.fade-out {
+            opacity: 0;
+            transform: scale(1.04);
+        }
+
+        #bg-container .gradient-overlay {
+            position: absolute;
+            inset: 0;
+            background: var(--bg-overlay);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            pointer-events: none;
+            z-index: 1;
+            transition: background var(--transition-speed) ease;
+        }
+
+        /* ===== Grid Container ===== */
+        #grid-container {
+            position: relative;
+            z-index: 2;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        #grid {
+            position: relative;
+            display: grid;
+            gap: var(--gap);
+            background: transparent;
+            border-radius: 16px;
+            padding: var(--grid-padding);
+            transition: all 0.1s ease;
+        }
+
+        /* ===== Widgets ===== */
+        .widget {
+            --widget-bg: var(--bg-glass);
+            --widget-border: var(--border-glass);
+            --widget-radius: var(--widget-radius);
+            --widget-shadow: 0 8px 32px var(--shadow-color);
+
+            position: relative;
+            background: var(--widget-bg);
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            border: 1px solid var(--widget-border);
+            border-radius: var(--widget-radius);
+            box-shadow: var(--widget-shadow);
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+                box-shadow 0.3s ease,
+                background var(--transition-speed) ease,
+                border-color var(--transition-speed) ease;
+            cursor: default;
+            will-change: transform;
+            user-select: none;
+            overflow: hidden;
+            color: var(--text-primary);
+            z-index: 1;
+            min-height: 50px;
+            min-width: 50px;
+            grid-column: span 1;
+            grid-row: span 1;
+        }
+
+        .widget:hover {
+            transform: scale(1.02);
+            box-shadow: 0 12px 40px var(--shadow-color), 0 0 20px var(--neon-cyan-dim);
+            border-color: rgba(0, 240, 255, 0.20);
+            z-index: 10;
+        }
+
+        /* Widget Shapes */
+        .widget.shape-square {
+            border-radius: 12px;
+        }
+
+        .widget.shape-rounded {
+            border-radius: 24px;
+        }
+
+        .widget.shape-circular {
+            border-radius: 50%;
+            aspect-ratio: 1 / 1;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 16px;
+        }
+
+        .widget.shape-hexagon {
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            border-radius: 0;
+            padding: 20px 14px;
+        }
+
+        .widget.shape-glass {
+            background: rgba(255, 255, 255, 0.07);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+        }
+
+        [data-theme="light"] .widget.shape-glass {
+            background: rgba(255, 255, 255, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.50);
+        }
+
+        /* Widget Header */
+        .widget-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            opacity: 0.5;
+            transition: opacity 0.2s ease;
+            cursor: grab;
+            flex-shrink: 0;
+            gap: 4px;
+            z-index: 2;
+        }
+
+        .widget:hover .widget-header {
+            opacity: 0.9;
+        }
+
+        .widget-header .drag-handle {
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.65rem;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+
+        .widget-header .drag-handle i {
+            font-size: 0.75rem;
+        }
+
+        .widget-controls {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .widget-controls button {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.7rem;
+            padding: 2px 4px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+            line-height: 1;
+        }
+
+        .widget-controls button:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .widget-controls .btn-delete-widget:hover {
+            color: #ff4466;
+        }
+
+        /* Widget Body */
+        .widget-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow: hidden;
+            min-height: 0;
+            z-index: 1;
+        }
+
+        /* Resize Handle */
+        .resize-handle {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 18px;
+            height: 18px;
+            cursor: nwse-resize;
+            opacity: 0.2;
+            transition: opacity 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 0.5rem;
+            z-index: 5;
+        }
+
+        .widget:hover .resize-handle {
+            opacity: 0.7;
+        }
+
+        /* ===== Widget Types ===== */
+
+        /* Clock */
+        .widget-clock .clock-digital {
+            font-family: var(--font-mono);
+            font-size: 2.6rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 20px var(--neon-cyan-dim);
+            line-height: 1.1;
+        }
+
+        .widget-clock .clock-analog {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto;
+            position: relative;
+            border-radius: 50%;
+            border: 2px solid var(--neon-cyan);
+            box-shadow: 0 0 24px var(--neon-cyan-dim);
+        }
+
+        .widget-clock .clock-analog .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom center;
+            border-radius: 2px;
+            background: var(--text-primary);
+            transition: transform 0.1s linear;
+        }
+
+        .widget-clock .clock-analog .hand.hour {
+            width: 3px;
+            height: 28%;
+            background: var(--text-secondary);
+        }
+
+        .widget-clock .clock-analog .hand.minute {
+            width: 2px;
+            height: 38%;
+            background: var(--neon-cyan);
+        }
+
+        .widget-clock .clock-analog .hand.second {
+            width: 1px;
+            height: 42%;
+            background: var(--neon-magenta);
+        }
+
+        .widget-clock .clock-analog .center-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--neon-cyan);
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 12px var(--neon-cyan-dim);
+        }
+
+        /* Date */
+        .widget-date .date-display {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .widget-date .date-display .day-name {
+            color: var(--neon-cyan);
+        }
+
+        .widget-date .date-display .date-num {
+            font-weight: 700;
+            font-size: 2rem;
+            color: var(--text-primary);
+        }
+
+        .widget-date .date-open-cal {
+            margin-top: 4px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: color 0.2s ease;
+        }
+
+        .widget-date .date-open-cal:hover {
+            color: var(--neon-cyan);
+        }
+
+        /* Links */
+        .widget-links .links-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+            gap: 8px;
+        }
+
+        .widget-links .link-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            padding: 4px 2px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            position: relative;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid transparent;
+        }
+
+        .widget-links .link-item:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: var(--neon-cyan-dim);
+            transform: scale(1.05);
+            color: var(--text-primary);
+        }
+
+        .widget-links .link-item img {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            object-fit: contain;
+            background: rgba(255, 255, 255, 0.04);
+            padding: 2px;
+        }
+
+        .widget-links .link-item .link-label {
+            max-width: 52px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 0.7rem;
+            opacity: 0.8;
+        }
+
+        .widget-links .link-item .link-shortcut {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            font-size: 0.45rem;
+            background: var(--neon-cyan-dim);
+            color: var(--neon-cyan);
+            padding: 0 3px;
+            border-radius: 3px;
+            font-weight: 600;
+            backdrop-filter: blur(4px);
+        }
+
+        /* Search */
+        .widget-search .search-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 40px;
+            padding: 6px 16px 6px 18px;
+            border: 1px solid var(--border-glass);
+            transition: all 0.3s ease;
+        }
+
+        .widget-search .search-bar:focus-within {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 20px var(--neon-cyan-dim);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .widget-search .search-bar i {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .widget-search .search-bar input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            padding: 6px 0;
+            font-family: var(--font-primary);
+            min-width: 50px;
+        }
+
+        .widget-search .search-bar input::placeholder {
+            color: var(--text-muted);
+            font-weight: 300;
+        }
+
+        .widget-search .search-engine-select {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.7rem;
+            cursor: pointer;
+            padding: 2px 4px;
+            border-radius: 4px;
+            font-family: var(--font-primary);
+        }
+
+        .widget-search .search-engine-select:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .widget-search .search-engine-select option {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        /* Notes */
+        .widget-notes .notes-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .widget-notes .notes-list li {
+            font-size: 0.85rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.02);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s ease;
+            color: var(--text-secondary);
+        }
+
+        .widget-notes .notes-list li:hover {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .widget-notes .notes-list li .note-check {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            border: 1.5px solid var(--text-muted);
+            cursor: pointer;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            background: transparent;
+            color: transparent;
+            font-size: 0.6rem;
+        }
+
+        .widget-notes .notes-list li .note-check.done {
+            background: var(--neon-cyan);
+            border-color: var(--neon-cyan);
+            color: #000;
+        }
+
+        .widget-notes .notes-list li .note-check.done::after {
+            content: '✓';
+        }
+
+        .widget-notes .notes-list li .note-text {
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .widget-notes .notes-list li .note-text.done-text {
+            text-decoration: line-through;
+            opacity: 0.5;
+        }
+
+        .widget-notes .notes-list li .note-del {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.65rem;
+            padding: 0 2px;
+            transition: color 0.2s ease;
+        }
+
+        .widget-notes .notes-list li .note-del:hover {
+            color: #ff4466;
+        }
+
+        .widget-notes .note-input-row {
+            display: flex;
+            gap: 4px;
+            margin-top: 4px;
+        }
+
+        .widget-notes .note-input-row input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            padding: 4px 12px;
+            color: var(--text-primary);
+            font-size: 0.75rem;
+            outline: none;
+            font-family: var(--font-primary);
+            transition: border-color 0.2s ease;
+        }
+
+        .widget-notes .note-input-row input:focus {
+            border-color: var(--neon-cyan);
+        }
+
+        .widget-notes .note-input-row button {
+            background: var(--neon-cyan);
+            border: none;
+            border-radius: 20px;
+            padding: 4px 12px;
+            color: #000;
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .widget-notes .note-input-row button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px var(--neon-cyan-dim);
+        }
+
+        /* Stats */
+        .widget-stats .stat-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            padding: 2px 0;
+            color: var(--text-secondary);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+        }
+
+        .widget-stats .stat-row .stat-label {
+            opacity: 0.6;
+        }
+
+        .widget-stats .stat-row .stat-value {
+            font-family: var(--font-mono);
+            color: var(--neon-cyan);
+        }
+
+        .widget-stats .stat-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 2px;
+        }
+
+        .widget-stats .stat-bar .stat-fill {
+            height: 100%;
+            border-radius: 3px;
+            background: var(--neon-cyan);
+            transition: width 0.6s ease;
+            width: 0%;
+        }
+
+        /* Weather */
+        .widget-weather .weather-body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            gap: 2px;
+        }
+
+        .widget-weather .weather-icon {
+            font-size: 2.8rem;
+            color: var(--neon-cyan);
+            margin-bottom: 4px;
+        }
+
+        .widget-weather .weather-temp {
+            font-size: 2.2rem;
+            font-weight: 700;
+        }
+
+        .widget-weather .weather-condition {
+            font-size: 1rem;
+            color: var(--text-secondary);
+        }
+
+        .widget-weather .weather-city {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        /* Quote */
+        .widget-quote .quote-body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            gap: 4px;
+        }
+
+        .widget-quote .quote-icon {
+            color: var(--neon-cyan);
+            opacity: 0.5;
+            font-size: 1.8rem;
+        }
+
+        .widget-quote .quote-text {
+            font-size: 1.2rem;
+            font-weight: 500;
+            margin: 4px 0;
+            line-height: 1.4;
+        }
+
+        .widget-quote .quote-author {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        /* ===== New Daily Driver Widgets ===== */
+
+        /* Pomodoro */
+        .widget-pomodoro .pomo-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            gap: 4px;
+        }
+        .widget-pomodoro .pomo-timer {
+            font-family: var(--font-mono);
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 15px var(--neon-cyan-dim);
+            letter-spacing: 0.05em;
+        }
+        .widget-pomodoro .pomo-mode-badge {
+            font-size: 0.62rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: var(--neon-cyan-dim);
+            color: var(--neon-cyan);
+            font-weight: 600;
+        }
+        .widget-pomodoro .pomo-controls {
+            display: flex;
+            gap: 6px;
+            margin-top: 2px;
+        }
+        .widget-pomodoro .pomo-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+            border-radius: 8px;
+            padding: 3px 10px;
+            font-size: 0.72rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .widget-pomodoro .pomo-btn:hover {
+            background: var(--neon-cyan);
+            color: #000;
+            border-color: var(--neon-cyan);
+        }
+
+        /* Habits */
+        .widget-habits .habits-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow-y: auto;
+            max-height: 140px;
+        }
+        .widget-habits .habit-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-glass);
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            transition: all 0.2s ease;
+        }
+        .widget-habits .habit-item:hover {
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .widget-habits .habit-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .widget-habits .habit-check {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            border: 1.5px solid var(--neon-cyan);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.6rem;
+            transition: all 0.2s ease;
+            color: transparent;
+        }
+        .widget-habits .habit-check.done {
+            background: var(--neon-cyan);
+            color: #000;
+            box-shadow: 0 0 8px var(--neon-cyan-dim);
+        }
+        .widget-habits .habit-streak {
+            font-size: 0.65rem;
+            color: var(--neon-cyan);
+            font-family: var(--font-mono);
+        }
+
+        /* Calculator */
+        .widget-calculator .calc-container {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            height: 100%;
+        }
+        .widget-calculator .calc-display {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 8px;
+            padding: 4px 8px;
+            text-align: right;
+            font-family: var(--font-mono);
+            font-size: 1rem;
+            color: var(--neon-cyan);
+            border: 1px solid var(--border-glass);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .widget-calculator .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 3px;
+            flex: 1;
+        }
+        .widget-calculator .calc-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+            border-radius: 6px;
+            font-size: 0.72rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+            padding: 2px 0;
+        }
+        .widget-calculator .calc-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: var(--neon-cyan-dim);
+        }
+        .widget-calculator .calc-btn.op {
+            background: var(--neon-cyan-dim);
+            color: var(--neon-cyan);
+            font-weight: 600;
+        }
+        .widget-calculator .calc-btn.eq {
+            background: var(--neon-cyan);
+            color: #000;
+            font-weight: 700;
+        }
+
+        /* Ambient Audio */
+        .widget-ambient .ambient-body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 100%;
+        }
+        .widget-ambient .ambient-play-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: var(--neon-cyan-dim);
+            border: 2px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.25s ease;
+            box-shadow: 0 0 15px var(--neon-cyan-dim);
+        }
+        .widget-ambient .ambient-play-btn:hover {
+            transform: scale(1.1);
+            background: var(--neon-cyan);
+            color: #000;
+        }
+        .widget-ambient .ambient-select {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+            font-size: 0.72rem;
+            border-radius: 8px;
+            padding: 3px 6px;
+            outline: none;
+            width: 100%;
+            cursor: pointer;
+        }
+
+        /* News Feed */
+        .widget-news .news-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow-y: auto;
+            max-height: 140px;
+        }
+        .widget-news .news-item {
+            font-size: 0.72rem;
+            color: var(--text-primary);
+            text-decoration: none;
+            padding: 4px 6px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-glass);
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            transition: all 0.2s ease;
+        }
+        .widget-news .news-item:hover {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: var(--neon-cyan-dim);
+            color: var(--neon-cyan);
+        }
+        .widget-news .news-meta {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Crypto Watchlist */
+        .widget-crypto .crypto-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 4px;
+        }
+        .widget-crypto .crypto-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .widget-crypto .crypto-symbol {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .widget-crypto .crypto-price {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--neon-cyan);
+        }
+        .widget-crypto .crypto-change {
+            font-size: 0.62rem;
+            font-weight: 600;
+        }
+        .widget-crypto .crypto-change.up { color: #00ff88; }
+        .widget-crypto .crypto-change.down { color: #ff4466; }
+
+        /* Scratchpad */
+        .widget-scratchpad .scratchpad-area {
+            width: 100%;
+            height: 100%;
+            min-height: 70px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-glass);
+            border-radius: 10px;
+            padding: 6px;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            outline: none;
+            resize: none;
+            transition: border-color 0.2s ease;
+        }
+        .widget-scratchpad .scratchpad-area:focus {
+            border-color: var(--neon-cyan);
+        }
+        .widget-scratchpad .scratchpad-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.62rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* ===== Command Palette Modal ===== */
+        .cmd-palette-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 4000;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            display: none;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 10vh;
+            animation: fadeIn 0.2s ease;
+        }
+        .cmd-palette-modal.open {
+            display: flex;
+        }
+        .cmd-palette-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(36px);
+            -webkit-backdrop-filter: blur(36px);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 580px;
+            box-shadow: 0 32px 90px var(--shadow-color), 0 0 30px var(--neon-cyan-dim);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .cmd-input-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-glass);
+        }
+        .cmd-input-row i {
+            color: var(--neon-cyan);
+            font-size: 1.1rem;
+        }
+        .cmd-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-primary);
+            font-size: 1.05rem;
+            font-family: var(--font-primary);
+        }
+        .cmd-input::placeholder {
+            color: var(--text-muted);
+        }
+        .cmd-results {
+            max-height: 320px;
+            overflow-y: auto;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .cmd-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            border-radius: 12px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .cmd-item:hover, .cmd-item.selected {
+            background: var(--neon-cyan-dim);
+            color: var(--text-primary);
+            border-left: 3px solid var(--neon-cyan);
+        }
+        .cmd-item-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .cmd-item-title i {
+            color: var(--neon-cyan);
+            width: 18px;
+            text-align: center;
+        }
+        .cmd-badge {
+            font-size: 0.65rem;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-glass);
+            padding: 2px 6px;
+            border-radius: 6px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+        }
+        .cmd-footer {
+            padding: 8px 18px;
+            background: rgba(0, 0, 0, 0.2);
+            border-top: 1px solid var(--border-glass);
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.68rem;
+            color: var(--text-muted);
+        }
+
+        /* Color Accent Picker */
+        .accent-picker {
+            display: flex;
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .accent-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .accent-dot:hover {
+            transform: scale(1.15);
+        }
+        .accent-dot.active {
+            border-color: #ffffff;
+            box-shadow: 0 0 12px currentColor;
+        }
+
+        /* Command Launcher Button */
+        #cmd-launcher-btn {
+            position: fixed;
+            top: 22px;
+            left: 24px;
+            z-index: 1000;
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glass);
+            border-radius: 30px;
+            padding: 8px 16px;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 24px var(--shadow-color);
+        }
+        #cmd-launcher-btn:hover {
+            color: var(--neon-cyan);
+            border-color: var(--neon-cyan-dim);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px var(--shadow-color), 0 0 20px var(--neon-cyan-dim);
+        }
+        #cmd-launcher-btn kbd {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border-glass);
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 0.65rem;
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+        }
+
+        /* ===== Edit UI ===== */
+        #edit-toggle {
+            position: fixed;
+            bottom: 28px;
+            right: 28px;
+            z-index: 1000;
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: var(--bg-glass);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--border-glass);
+            box-shadow: 0 8px 32px var(--shadow-color);
+            color: var(--text-primary);
+            font-size: 1.3rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border-color: var(--neon-cyan-dim);
+        }
+
+        #edit-toggle:hover {
+            transform: scale(1.12) rotate(90deg);
+            box-shadow: 0 0 40px var(--neon-cyan-dim);
+            border-color: var(--neon-cyan);
+        }
+
+        #edit-toggle.active {
+            transform: rotate(45deg);
+            border-color: var(--neon-magenta);
+            box-shadow: 0 0 40px var(--neon-magenta-dim);
+        }
+
+        #edit-panel {
+            position: fixed;
+            bottom: 100px;
+            right: 28px;
+            z-index: 999;
+            background: var(--bg-glass);
+            backdrop-filter: blur(32px);
+            -webkit-backdrop-filter: blur(32px);
+            border: 1px solid var(--border-glass);
+            border-radius: 24px;
+            padding: 20px 24px;
+            min-width: 270px;
+            max-width: 330px;
+            max-height: 70vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px var(--shadow-color);
+            display: none;
+            flex-direction: column;
+            gap: 14px;
+            transition: all 0.3s ease;
+            color: var(--text-primary);
+        }
+
+        #edit-panel.open {
+            display: flex;
+            animation: slideUp 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes slideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        #edit-panel h3 {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 0.9rem;
+            letter-spacing: 0.02em;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #edit-panel h3 i {
+            color: var(--neon-cyan);
+        }
+
+        .panel-section {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .panel-section label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .panel-section .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .panel-section .btn-group button {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-glass);
+            border-radius: 10px;
+            padding: 5px 12px;
+            color: var(--text-secondary);
+            font-size: 0.65rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: var(--font-primary);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .panel-section .btn-group button:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+        }
+
+        .panel-section .btn-group button.active {
+            background: var(--neon-cyan-dim);
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+        }
+
+        .panel-section input[type="text"],
+        .panel-section input[type="url"] {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-glass);
+            border-radius: 10px;
+            padding: 6px 12px;
+            color: var(--text-primary);
+            font-size: 0.75rem;
+            outline: none;
+            font-family: var(--font-primary);
+            transition: border-color 0.2s ease;
+            width: 100%;
+        }
+
+        .panel-section input:focus {
+            border-color: var(--neon-cyan);
+        }
+
+        .bg-preview-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+        }
+
+        .bg-preview-grid .bg-opt {
+            aspect-ratio: 16 / 10;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s ease;
+            background-size: cover;
+            background-position: center;
+            background-color: var(--bg-secondary);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bg-preview-grid .bg-opt:hover {
+            transform: scale(1.04);
+            border-color: var(--neon-cyan);
+        }
+
+        .bg-preview-grid .bg-opt.active {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 20px var(--neon-cyan-dim);
+        }
+
+        .bg-preview-grid .bg-opt .bg-label {
+            position: absolute;
+            bottom: 2px;
+            left: 4px;
+            font-size: 0.4rem;
+            color: rgba(255, 255, 255, 0.7);
+            background: rgba(0, 0, 0, 0.4);
+            padding: 0 4px;
+            border-radius: 3px;
+            backdrop-filter: blur(4px);
+        }
+
+        .bg-url-row {
+            display: flex;
+            gap: 5px;
+        }
+
+        .bg-url-row input {
+            flex: 1;
+        }
+
+        .bg-url-row button {
+            background: var(--neon-cyan);
+            border: none;
+            border-radius: 10px;
+            padding: 6px 12px;
+            color: #000;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.65rem;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .bg-url-row button:hover {
+            box-shadow: 0 0 24px var(--neon-cyan-dim);
+        }
+
+        .blur-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .blur-control i {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .blur-control input[type="range"] {
+            flex: 1;
+        }
+
+        .blur-control span {
+            min-width: 28px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .theme-toggle-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .theme-toggle-row .theme-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 40px;
+            height: 22px;
+            background: var(--text-muted);
+            border-radius: 40px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch .toggle-knob {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #fff;
+            transition: transform 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle-switch.active {
+            background: var(--neon-cyan);
+        }
+
+        .toggle-switch.active .toggle-knob {
+            transform: translateX(18px);
+        }
+
+        .btn-danger {
+            background: transparent;
+            border: 1px solid #ff446644;
+            border-radius: 10px;
+            padding: 6px;
+            color: #ff4466;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .btn-danger:hover {
+            background: #ff446611;
+            border-color: #ff4466;
+        }
+
+        /* ===== Context Menu ===== */
+        #context-menu {
+            position: fixed;
+            z-index: 2000;
+            background: var(--bg-glass);
+            backdrop-filter: blur(32px);
+            -webkit-backdrop-filter: blur(32px);
+            border: 1px solid var(--border-glass);
+            border-radius: 14px;
+            padding: 4px 0;
+            min-width: 150px;
+            box-shadow: 0 16px 48px var(--shadow-color);
+            display: none;
+            animation: fadeIn 0.15s ease;
+        }
+
+        #context-menu:not([hidden]) {
+            display: block;
+        }
+
+        #context-menu .ctx-item {
+            padding: 6px 16px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.15s ease;
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: left;
+            font-family: var(--font-primary);
+        }
+
+        #context-menu .ctx-item:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-primary);
+        }
+
+        #context-menu .ctx-item i {
+            width: 16px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        #context-menu .ctx-item.danger {
+            color: #ff4466;
+        }
+
+        #context-menu .ctx-item.danger i {
+            color: #ff4466;
+        }
+
+        @keyframes fadeIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.96);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* ===== Calendar Modal ===== */
+        .calendar-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 3000;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .calendar-modal.open {
+            display: flex;
+        }
+
+        .cal-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(32px);
+            -webkit-backdrop-filter: blur(32px);
+            border: 1px solid var(--border-glass);
+            border-radius: 24px;
+            padding: 24px 28px;
+            max-width: 380px;
+            width: 90%;
+            box-shadow: 0 32px 80px var(--shadow-color);
+            color: var(--text-primary);
+        }
+
+        .cal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .cal-header h2 {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .cal-header button {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .cal-header button:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-primary);
+        }
+
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            text-align: center;
+        }
+
+        .cal-grid .cal-day-header {
+            font-size: 0.55rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 600;
+            padding: 3px 0;
+        }
+
+        .cal-grid .cal-day {
+            padding: 5px 0;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-secondary);
+        }
+
+        .cal-grid .cal-day:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-primary);
+        }
+
+        .cal-grid .cal-day.today {
+            background: var(--neon-cyan-dim);
+            color: var(--neon-cyan);
+            font-weight: 600;
+        }
+
+        .cal-grid .cal-day.other-month {
+            opacity: 0.3;
+        }
+
+        .cal-close {
+            margin-top: 14px;
+            width: 100%;
+            padding: 8px;
+            border: none;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .cal-close:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+        }
+
+        /* ===== Drag & Resize States ===== */
+        .widget.dragging {
+            opacity: 0.5;
+            transform: scale(0.95) !important;
+            z-index: 1000 !important;
+            transition: none !important;
+        }
+
+        .widget.drag-over {
+            border-color: var(--neon-cyan) !important;
+            box-shadow: 0 0 30px var(--neon-cyan-dim) !important;
+        }
+
+        .widget.edit-mode {
+            outline: 2px dashed var(--neon-cyan);
+            outline-offset: 2px;
+        }
+
+        /* ===== Utility Classes ===== */
+        .flex-col {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        /* ===== Range Slider ===== */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 4px;
+            border-radius: 4px;
+            background: var(--text-muted);
+            outline: none;
+            transition: background 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--neon-cyan);
+            cursor: pointer;
+            border: 2px solid var(--bg-glass);
+            box-shadow: 0 0 8px var(--neon-cyan-dim);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--neon-cyan);
+            cursor: pointer;
+            border: 2px solid var(--bg-glass);
+            box-shadow: 0 0 8px var(--neon-cyan-dim);
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 768px) {
+            :root {
+                --cell-size: 100px;
+                --gap: 8px;
+                --grid-padding: 12px;
+            }
+
+            #edit-panel {
+                right: 12px;
+                left: 12px;
+                bottom: 80px;
+                min-width: unset;
+                max-width: unset;
+                padding: 16px 18px;
+            }
+
+            #edit-toggle {
+                bottom: 18px;
+                right: 18px;
+                width: 44px;
+                height: 44px;
+                font-size: 1.1rem;
+            }
+
+            .widget {
+                padding: 10px 12px;
+                min-height: 40px;
+                min-width: 40px;
+            }
+
+            .widget-clock .clock-digital {
+                font-size: 1.8rem;
+            }
+
+            .widget-clock .clock-analog {
+                width: 60px;
+                height: 60px;
+            }
+
+            .widget-links .links-grid {
+                grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+                gap: 4px;
+            }
+
+            .widget-links .link-item img {
+                width: 28px;
+                height: 28px;
+            }
+
+            .bg-preview-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .widget-weather .weather-icon {
+                font-size: 2rem;
+            }
+
+            .widget-weather .weather-temp {
+                font-size: 1.6rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            :root {
+                --cell-size: 72px;
+                --gap: 6px;
+                --grid-padding: 8px;
+            }
+
+            #edit-panel {
+                padding: 12px 14px;
+                bottom: 70px;
+                right: 6px;
+                left: 6px;
+            }
+
+            #edit-toggle {
+                bottom: 14px;
+                right: 14px;
+                width: 38px;
+                height: 38px;
+                font-size: 0.9rem;
+            }
+
+            .widget {
+                padding: 8px 10px;
+                min-height: 30px;
+                min-width: 30px;
+            }
+
+            .widget-clock .clock-digital {
+                font-size: 1.2rem;
+            }
+
+            .widget-clock .clock-analog {
+                width: 44px;
+                height: 44px;
+            }
+
+            .widget-links .links-grid {
+                grid-template-columns: repeat(auto-fill, minmax(26px, 1fr));
+                gap: 3px;
+            }
+
+            .widget-links .link-item img {
+                width: 22px;
+                height: 22px;
+            }
+
+            .widget-links .link-item .link-label {
+                display: none;
+            }
+
+            .widget-weather .weather-icon {
+                font-size: 1.6rem;
+            }
+
+            .widget-weather .weather-temp {
+                font-size: 1.2rem;
+            }
+
+            .widget-quote .quote-text {
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Background Layer -->
+    <div id="bg-container" aria-hidden="true">
+        <div class="gradient-overlay"></div>
+    </div>
+
+    <!-- Quick Launcher Button -->
+    <button id="cmd-launcher-btn" aria-label="Open Command Palette" title="Command Palette (Ctrl + K)">
+        <i class="fas fa-terminal"></i>
+        <span>Command Palette</span>
+        <kbd>Ctrl K</kbd>
+    </button>
+
+    <!-- Command Palette Modal -->
+    <div class="cmd-palette-modal" id="cmd-palette-modal" role="dialog" aria-modal="true" aria-label="Command Palette" hidden>
+        <div class="cmd-palette-card">
+            <div class="cmd-input-row">
+                <i class="fas fa-search"></i>
+                <input type="text" class="cmd-input" id="cmd-input" placeholder="Search links, commands, or type math expression (e.g. 500 * 1.12)..." autocomplete="off">
+            </div>
+            <div class="cmd-results" id="cmd-results"></div>
+            <div class="cmd-footer">
+                <span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span>
+                <span><kbd>↵</kbd> Select / Open</span>
+                <span><kbd>ESC</kbd> Close</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calendar Modal -->
+    <div class="calendar-modal" id="calendar-modal" role="dialog" aria-modal="true" aria-label="Calendar" hidden>
+        <div class="cal-card">
+            <div class="cal-header">
+                <h2 id="cal-month-year">January 2026</h2>
+                <div>
+                    <button id="cal-prev" aria-label="Previous month"><i class="fas fa-chevron-left"></i></button>
+                    <button id="cal-next" aria-label="Next month"><i class="fas fa-chevron-right"></i></button>
+                </div>
+            </div>
+            <div class="cal-grid" id="cal-grid"></div>
+            <button class="cal-close" id="cal-close"><i class="fas fa-times"></i> Close</button>
+        </div>
+    </div>
+
+    <!-- Context Menu -->
+    <div id="context-menu" role="menu" hidden>
+        <button class="ctx-item" role="menuitem" data-action="edit"><i class="fas fa-pen"></i> Edit</button>
+        <button class="ctx-item" role="menuitem" data-action="duplicate"><i class="fas fa-copy"></i> Duplicate</button>
+        <button class="ctx-item danger" role="menuitem" data-action="delete"><i class="fas fa-trash"></i>
+            Delete</button>
+    </div>
+
+    <!-- Main Grid -->
+    <div id="grid-container">
+        <div id="grid" role="grid" aria-label="Dashboard widgets"></div>
+    </div>
+
+    <!-- Edit Panel -->
+    <div id="edit-panel" role="dialog" aria-modal="true" aria-label="Edit panel" hidden>
+        <h3><i class="fas fa-cog"></i> FutureLab</h3>
+
+        <div class="panel-section">
+            <label><i class="fas fa-cubes"></i> Add Widget</label>
+            <div class="btn-group" id="add-widget-btns">
+                <button data-type="clock"><i class="fas fa-clock"></i> Clock</button>
+                <button data-type="date"><i class="fas fa-calendar"></i> Date</button>
+                <button data-type="weather"><i class="fas fa-cloud-sun"></i> Weather</button>
+                <button data-type="links"><i class="fas fa-link"></i> Links</button>
+                <button data-type="search"><i class="fas fa-search"></i> Search</button>
+                <button data-type="notes"><i class="fas fa-list-check"></i> Notes</button>
+                <button data-type="stats"><i class="fas fa-chart-simple"></i> Stats</button>
+                <button data-type="quote"><i class="fas fa-quote-right"></i> Quote</button>
+                <button data-type="pomodoro"><i class="fas fa-stopwatch"></i> Pomodoro</button>
+                <button data-type="habits"><i class="fas fa-fire"></i> Habits</button>
+                <button data-type="calculator"><i class="fas fa-calculator"></i> Calc</button>
+                <button data-type="ambient"><i class="fas fa-headphones"></i> Ambient</button>
+                <button data-type="news"><i class="fas fa-newspaper"></i> News</button>
+                <button data-type="crypto"><i class="fas fa-coins"></i> Crypto</button>
+                <button data-type="scratchpad"><i class="fas fa-sticky-note"></i> Pad</button>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <label><i class="fas fa-paint-brush"></i> Accent Color</label>
+            <div class="accent-picker" id="accent-picker">
+                <div class="accent-dot active" data-color="#00f0ff" style="background: #00f0ff" title="Cyan"></div>
+                <div class="accent-dot" data-color="#ff00e5" style="background: #ff00e5" title="Magenta"></div>
+                <div class="accent-dot" data-color="#00ff88" style="background: #00ff88" title="Emerald"></div>
+                <div class="accent-dot" data-color="#ffaa00" style="background: #ffaa00" title="Amber"></div>
+                <div class="accent-dot" data-color="#9d4edd" style="background: #9d4edd" title="Purple"></div>
+                <div class="accent-dot" data-color="#3a86ff" style="background: #3a86ff" title="Blue"></div>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <label><i class="fas fa-shapes"></i> Shape</label>
+            <div class="btn-group" id="shape-btns">
+                <button data-shape="square">Square</button>
+                <button data-shape="rounded" class="active">Rounded</button>
+                <button data-shape="circular">Circle</button>
+                <button data-shape="hexagon">Hexagon</button>
+                <button data-shape="glass">Glass</button>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <label><i class="fas fa-image"></i> Background</label>
+            <div class="bg-preview-grid" id="bg-presets"></div>
+            <div class="bg-url-row">
+                <input type="url" id="bg-url-input" placeholder="Image URL..." autocomplete="off">
+                <button id="bg-url-apply"><i class="fas fa-upload"></i> Apply</button>
+            </div>
+            <div class="blur-control">
+                <i class="fas fa-eye"></i>
+                <input type="range" id="bg-blur" min="0" max="10" step="0.5" value="2" aria-label="Background blur">
+                <span id="bg-blur-value">2</span>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <label><i class="fas fa-palette"></i> Theme</label>
+            <div class="theme-toggle-row">
+                <span class="theme-label"><i class="fas fa-sun"></i> Light</span>
+                <div class="toggle-switch" id="theme-toggle" role="switch" aria-checked="false" tabindex="0">
+                    <div class="toggle-knob"></div>
+                </div>
+                <span class="theme-label"><i class="fas fa-moon"></i> Dark</span>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <label><i class="fas fa-sliders"></i> Backup & Restore</label>
+            <div class="btn-group">
+                <button id="backup-export"><i class="fas fa-download"></i> Export All</button>
+                <button id="backup-import"><i class="fas fa-upload"></i> Import All</button>
+                <input type="file" id="backup-import-input" accept=".json" hidden>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <button id="reset-all" class="btn-danger"><i class="fas fa-trash"></i> Reset All</button>
+        </div>
+    </div>
+
+    <!-- Edit Toggle -->
+    <button id="edit-toggle" aria-label="Toggle edit panel" title="Edit mode">
+        <i class="fas fa-pen-fancy"></i>
+    </button>
+
+    <script defer>
+        /* ============================================
+   FutureLab · Grid Dashboard App
+   ============================================ */
+
+        (function () {
+            'use strict';
+
+            // ============================================================
+            //  STATE
+            // ============================================================
+            const state = {
+                widgets: [],
+                background: { type: 'preset', value: 'cyber-1', url: '', blur: 2 },
+                theme: 'dark',
+                accentColor: '#00f0ff',
+                shape: 'rounded',
+                editing: false,
+                nextId: 1,
+                bgInterval: null,
+                gridCols: 6,
+                gridRows: 4,
+                cellSize: 140,
+                gap: 12,
+                padding: 20,
+            };
+
+            let dragState = null;
+            let resizeState = null;
+
+            // ============================================================
+            //  PRESETS & CONSTANTS
+            // ============================================================
+            const BG_PRESETS = [
+                { id: 'cyber-1', label: 'Cyber 1', url: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1600&q=80' },
+                { id: 'cyber-2', label: 'Cyber 2', url: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1600&q=80' },
+                { id: 'cyber-3', label: 'Neon', url: 'https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?w=1600&q=80' },
+                { id: 'cyber-4', label: 'Grid', url: 'https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?w=1600&q=80' },
+                { id: 'dark-1', label: 'Dark', url: 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=1600&q=80' },
+                { id: 'space', label: 'Space', url: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1600&q=80' },
+            ];
+
+            const SEARCH_ENGINES = {
+                google: { label: 'Google', url: 'https://www.google.com/search?q=' },
+                wikipedia: { label: 'Wikipedia', url: 'https://en.wikipedia.org/w/index.php?search=' },
+                duckduckgo: { label: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' },
+                bing: { label: 'Bing', url: 'https://www.bing.com/search?q=' },
+                github: { label: 'GitHub', url: 'https://github.com/search?q=' },
+                youtube: { label: 'YouTube', url: 'https://www.youtube.com/results?search_query=' },
+                reddit: { label: 'Reddit', url: 'https://www.reddit.com/search/?q=' },
+                chatgpt: { label: 'ChatGPT', url: 'https://chatgpt.com/?q=' },
+            };
+
+            const BANGS = {
+                '!g': { name: 'Google', url: 'https://www.google.com/search?q=' },
+                '!yt': { name: 'YouTube', url: 'https://www.youtube.com/results?search_query=' },
+                '!w': { name: 'Wikipedia', url: 'https://en.wikipedia.org/w/index.php?search=' },
+                '!gh': { name: 'GitHub', url: 'https://github.com/search?q=' },
+                '!r': { name: 'Reddit', url: 'https://www.reddit.com/search/?q=' },
+                '!a': { name: 'Amazon', url: 'https://www.amazon.com/s?k=' },
+                '!ai': { name: 'ChatGPT', url: 'https://chatgpt.com/?q=' },
+                '!d': { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' },
+            };
+
+            // ============================================================
+            //  DOM REFS
+            // ============================================================
+            const $grid = document.getElementById('grid');
+            const $bgContainer = document.getElementById('bg-container');
+            const $editToggle = document.getElementById('edit-toggle');
+            const $editPanel = document.getElementById('edit-panel');
+            const $contextMenu = document.getElementById('context-menu');
+            const $calendarModal = document.getElementById('calendar-modal');
+            const $calGrid = document.getElementById('cal-grid');
+            const $calMonthYear = document.getElementById('cal-month-year');
+            const $calPrev = document.getElementById('cal-prev');
+            const $calNext = document.getElementById('cal-next');
+            const $calClose = document.getElementById('cal-close');
+            const $bgPresets = document.getElementById('bg-presets');
+            const $bgUrlInput = document.getElementById('bg-url-input');
+            const $bgUrlApply = document.getElementById('bg-url-apply');
+            const $bgBlur = document.getElementById('bg-blur');
+            const $bgBlurValue = document.getElementById('bg-blur-value');
+            const $themeToggle = document.getElementById('theme-toggle');
+            const $shapeBtns = document.getElementById('shape-btns');
+            const $addWidgetBtns = document.getElementById('add-widget-btns');
+            const $accentPicker = document.getElementById('accent-picker');
+            const $backupExport = document.getElementById('backup-export');
+            const $backupImport = document.getElementById('backup-import');
+            const $backupImportInput = document.getElementById('backup-import-input');
+            const $resetAll = document.getElementById('reset-all');
+            const $cmdLauncherBtn = document.getElementById('cmd-launcher-btn');
+            const $cmdPaletteModal = document.getElementById('cmd-palette-modal');
+            const $cmdInput = document.getElementById('cmd-input');
+            const $cmdResults = document.getElementById('cmd-results');
+
+            let contextTargetId = null;
+            let calDate = new Date();
+            let cmdSelectedIndex = 0;
+            let cmdCurrentItems = [];
+            let ambientAudioCtx = null;
+            let ambientNodes = null;
+
+            // ============================================================
+            //  UTILITY
+            // ============================================================
+            function uid() { return state.nextId++; }
+            function getWidgetData(id) { return state.widgets.find(w => w.id === id); }
+            function getWidgetEl(id) { return document.querySelector(`.widget[data-id="${id}"]`); }
+            function formatTime(d) { return d.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+            function getFavicon(url) {
+                try {
+                    const u = new URL(url);
+                    return `https://www.google.com/s2/favicons?domain=${u.hostname}&sz=64`;
+                } catch { return ''; }
+            }
+            function clamp(n, min, max) { return Math.max(min, Math.min(n, max)); }
+
+            function playAudioChime() {
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.3);
+                    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.4);
+                } catch (e) {}
+            }
+
+            // ============================================================
+            //  ACCENT COLOR SYSTEM
+            // ============================================================
+            function setAccentColor(hex) {
+                state.accentColor = hex;
+                document.documentElement.style.setProperty('--neon-cyan', hex);
+                const r = parseInt(hex.slice(1, 3), 16);
+                const g = parseInt(hex.slice(3, 5), 16);
+                const b = parseInt(hex.slice(5, 7), 16);
+                document.documentElement.style.setProperty('--neon-cyan-dim', `rgba(${r}, ${g}, ${b}, 0.18)`);
+                if ($accentPicker) {
+                    $accentPicker.querySelectorAll('.accent-dot').forEach(dot => {
+                        dot.classList.toggle('active', dot.dataset.color === hex);
+                    });
+                }
+                saveState();
+            }
+
+            // ============================================================
+            //  GRID CALCULATION
+            // ============================================================
+            function calcGrid() {
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+                const gap = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--gap')) || 12;
+                const pad = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--grid-padding')) || 20;
+                const cell = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cell-size')) || 140;
+
+                const effectiveW = vw - pad * 2;
+                const effectiveH = vh - pad * 2;
+                const cols = Math.max(2, Math.floor((effectiveW + gap) / (cell + gap)));
+                const rows = Math.max(2, Math.floor((effectiveH + gap) / (cell + gap)));
+                const totalW = cols * (cell + gap) - gap;
+                const totalH = rows * (cell + gap) - gap;
+
+                return { cols, rows, cell, gap, pad, totalW, totalH, vw, vh };
+            }
+
+            function applyGrid() {
+                const g = calcGrid();
+                state.gridCols = g.cols;
+                state.gridRows = g.rows;
+                state.cellSize = g.cell;
+                state.gap = g.gap;
+                state.padding = g.pad;
+
+                $grid.style.gridTemplateColumns = `repeat(${g.cols}, ${g.cell}px)`;
+                $grid.style.gridTemplateRows = `repeat(${g.rows}, ${g.cell}px)`;
+                $grid.style.gap = `${g.gap}px`;
+                $grid.style.padding = `${g.pad}px`;
+                $grid.style.width = `${g.totalW + g.pad * 2}px`;
+                $grid.style.height = `${g.totalH + g.pad * 2}px`;
+
+                state.widgets.forEach(w => {
+                    const el = getWidgetEl(w.id);
+                    if (el) updateWidgetPosition(w, el);
+                });
+            }
+
+            function updateWidgetPosition(widget, el) {
+                const g = calcGrid();
+                const colSpan = Math.min(widget.w || 1, Math.max(1, g.cols - (widget.col || 0)));
+                const rowSpan = Math.min(widget.h || 1, Math.max(1, g.rows - (widget.row || 0)));
+                el.style.gridColumn = `${(widget.col || 0) + 1} / span ${colSpan}`;
+                el.style.gridRow = `${(widget.row || 0) + 1} / span ${rowSpan}`;
+            }
+
+            function clampWidget(widget) {
+                const g = calcGrid();
+                widget.col = clamp(widget.col || 0, 0, g.cols - 1);
+                widget.row = clamp(widget.row || 0, 0, g.rows - 1);
+                widget.w = clamp(widget.w || 1, 1, g.cols - widget.col);
+                widget.h = clamp(widget.h || 1, 1, g.rows - widget.row);
+            }
+
+            function hasOverlap(excludeId, col, row, width, height) {
+                return state.widgets.some(w => {
+                    if (w.id === excludeId) return false;
+                    const wc = w.col || 0, wr = w.row || 0;
+                    const ww = w.w || 1, wh = w.h || 1;
+                    return col < wc + ww && col + width > wc && row < wr + wh && row + height > wr;
+                });
+            }
+
+            function findFreeSpot(w, h) {
+                const g = calcGrid();
+                for (let r = 0; r < g.rows; r++) {
+                    for (let c = 0; c < g.cols; c++) {
+                        if (!hasOverlap(-1, c, r, w, h)) return { col: c, row: r };
+                    }
+                }
+                return { col: 0, row: 0 };
+            }
+
+            // ============================================================
+            //  THEME & BACKGROUND
+            // ============================================================
+            function setTheme(theme) {
+                state.theme = theme;
+                document.documentElement.setAttribute('data-theme', theme === 'light' ? 'light' : '');
+                const isLight = theme === 'light';
+                $themeToggle.classList.toggle('active', isLight);
+                $themeToggle.setAttribute('aria-checked', isLight);
+                localStorage.setItem('futurelab-theme', theme);
+            }
+
+            function toggleTheme() { setTheme(state.theme === 'dark' ? 'light' : 'dark'); }
+
+            function updateBackgroundBlur() {
+                const blurVal = state.background.blur || 0;
+                $bgContainer.querySelectorAll('.bg-slide').forEach(img => {
+                    img.style.filter = `blur(${blurVal}px)`;
+                });
+                $bgBlur.value = blurVal;
+                $bgBlurValue.textContent = blurVal;
+            }
+
+            function renderBackground() {
+                $bgContainer.querySelectorAll('.bg-slide').forEach(el => el.remove());
+                const bg = state.background;
+                let urls = [];
+                if (bg.type === 'preset') {
+                    const p = BG_PRESETS.find(b => b.id === bg.value);
+                    if (p) urls = [p.url];
+                } else if (bg.type === 'url' && bg.url) {
+                    urls = [bg.url];
+                }
+                if (!urls.length) urls = [BG_PRESETS[0].url];
+
+                urls.forEach((url, i) => {
+                    const img = document.createElement('img');
+                    img.className = 'bg-slide' + (i === 0 ? ' active' : '');
+                    img.src = url;
+                    img.alt = 'Background';
+                    img.loading = 'lazy';
+                    img.style.filter = `blur(${state.background.blur || 0}px)`;
+                    $bgContainer.appendChild(img);
+                });
+                updateBackgroundBlur();
+            }
+
+            function setBackgroundPreset(id) {
+                state.background.type = 'preset';
+                state.background.value = id;
+                saveState();
+                renderBackground();
+                updateBgPresetUI();
+            }
+
+            function setBackgroundURL(url) {
+                if (!url || !url.startsWith('http')) return;
+                state.background.type = 'url';
+                state.background.url = url;
+                saveState();
+                renderBackground();
+                updateBgPresetUI();
+            }
+
+            function updateBgPresetUI() {
+                $bgPresets.querySelectorAll('.bg-opt').forEach(el => {
+                    const active = state.background.type === 'preset' && state.background.value === el.dataset.id;
+                    el.classList.toggle('active', active);
+                });
+                $bgUrlInput.value = state.background.type === 'url' ? state.background.url : '';
+            }
+
+            function buildBgPresetUI() {
+                $bgPresets.innerHTML = '';
+                BG_PRESETS.forEach(p => {
+                    const div = document.createElement('div');
+                    div.className = 'bg-opt';
+                    div.dataset.id = p.id;
+                    div.style.backgroundImage = `url(${p.url})`;
+                    const label = document.createElement('span');
+                    label.className = 'bg-label';
+                    label.textContent = p.label;
+                    div.appendChild(label);
+                    div.addEventListener('click', () => setBackgroundPreset(p.id));
+                    $bgPresets.appendChild(div);
+                });
+                updateBgPresetUI();
+            }
+
+            // ============================================================
+            //  WIDGET FACTORY
+            // ============================================================
+            function createWidget(type, opts = {}) {
+                const id = uid();
+                const shape = opts.shape || state.shape || 'rounded';
+                const col = opts.col ?? 0;
+                const row = opts.row ?? 0;
+                const w = opts.w || 1;
+                const h = opts.h || 1;
+                const widget = { id, type, shape, col, row, w, h, data: opts.data || {} };
+
+                switch (type) {
+                    case 'clock':
+                        widget.data.mode = widget.data.mode || 'digital';
+                        break;
+                    case 'links':
+                        widget.data.links = widget.data.links || [
+                            { label: 'GitHub', url: 'https://github.com' },
+                            { label: 'YouTube', url: 'https://youtube.com' },
+                            { label: 'Gmail', url: 'https://mail.google.com' },
+                        ];
+                        break;
+                    case 'search':
+                        widget.data.engine = widget.data.engine || 'google';
+                        break;
+                    case 'notes':
+                        widget.data.notes = widget.data.notes || [];
+                        break;
+                    case 'weather':
+                        widget.data.temp = widget.data.temp || '24°C';
+                        widget.data.condition = widget.data.condition || 'Sunny';
+                        widget.data.city = widget.data.city || 'San Francisco';
+                        break;
+                    case 'quote':
+                        widget.data.text = widget.data.text || 'Focus on being productive instead of busy.';
+                        widget.data.author = widget.data.author || 'Tim Ferriss';
+                        break;
+                    case 'pomodoro':
+                        widget.data.workTime = widget.data.workTime || 25;
+                        widget.data.breakTime = widget.data.breakTime || 5;
+                        widget.data.timeLeft = widget.data.workTime * 60;
+                        widget.data.mode = 'work';
+                        widget.data.running = false;
+                        widget.data.sessions = 0;
+                        break;
+                    case 'habits':
+                        widget.data.habits = widget.data.habits || [
+                            { id: 1, title: 'Drink Water 💧', done: false, streak: 3 },
+                            { id: 2, title: 'Read 20 mins 📚', done: false, streak: 5 },
+                            { id: 3, title: 'Code Daily 💻', done: true, streak: 12 },
+                            { id: 4, title: 'Workout 🏋️', done: false, streak: 2 },
+                        ];
+                        break;
+                    case 'calculator':
+                        widget.data.expr = '';
+                        widget.data.result = '0';
+                        break;
+                    case 'ambient':
+                        widget.data.sound = widget.data.sound || 'rain';
+                        widget.data.playing = false;
+                        break;
+                    case 'news':
+                        widget.data.newsList = widget.data.newsList || [
+                            { title: 'Show HN: AI Agentic Coding Framework', url: 'https://github.com', points: 342, domain: 'github.com' },
+                            { title: 'Why Web Standards Matter in 2026', url: 'https://news.ycombinator.com', points: 198, domain: 'ycombinator.com' },
+                            { title: 'Vite 6 Released with Next-Gen Speed', url: 'https://vitejs.dev', points: 450, domain: 'vitejs.dev' },
+                        ];
+                        break;
+                    case 'crypto':
+                        widget.data.watchlist = widget.data.watchlist || [
+                            { symbol: 'BTC', price: '$94,250', change: '+3.4%', up: true },
+                            { symbol: 'ETH', price: '$3,480', change: '+2.1%', up: true },
+                            { symbol: 'SOL', price: '$195.40', change: '-0.8%', up: false },
+                            { symbol: 'NVDA', price: '$138.20', change: '+4.5%', up: true },
+                        ];
+                        break;
+                    case 'scratchpad':
+                        widget.data.text = widget.data.text || '// Quick scratchpad notes...\n- Todo for today\n- Idea for new feature';
+                        break;
+                }
+                return widget;
+            }
+
+            // ============================================================
+            //  RENDER WIDGET
+            // ============================================================
+            function renderWidget(widget) {
+                const existing = getWidgetEl(widget.id);
+                if (existing) existing.remove();
+                clampWidget(widget);
+
+                const div = document.createElement('div');
+                div.className = `widget widget-${widget.type} shape-${widget.shape}`;
+                div.dataset.id = widget.id;
+                div.setAttribute('role', 'gridcell');
+                div.setAttribute('aria-label', `${widget.type} widget`);
+
+                updateWidgetPosition(widget, div);
+
+                const header = document.createElement('div');
+                header.className = 'widget-header';
+                header.innerHTML = `
+                    <span class="drag-handle"><i class="fas fa-grip-vertical"></i> ${widget.type}</span>
+                    <span class="widget-controls">
+                        <button class="btn-edit-widget" aria-label="Edit"><i class="fas fa-pen"></i></button>
+                        <button class="btn-delete-widget" aria-label="Delete"><i class="fas fa-times"></i></button>
+                    </span>
+                `;
+                div.appendChild(header);
+
+                const body = document.createElement('div');
+                body.className = 'widget-body';
+                div.appendChild(body);
+
+                const resize = document.createElement('div');
+                resize.className = 'resize-handle';
+                resize.innerHTML = '<i class="fas fa-arrows-alt"></i>';
+                resize.setAttribute('aria-hidden', 'true');
+                div.appendChild(resize);
+
+                populateWidgetBody(widget, body);
+
+                header.querySelector('.btn-delete-widget').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteWidget(widget.id);
+                });
+                header.querySelector('.btn-edit-widget').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    quickEditWidget(widget.id);
+                });
+
+                div.addEventListener('dblclick', (e) => {
+                    if (e.target.closest('.widget-controls')) return;
+                    quickEditWidget(widget.id);
+                });
+
+                div.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    contextTargetId = widget.id;
+                    showContextMenu(e.clientX, e.clientY);
+                });
+
+                header.addEventListener('mousedown', (e) => startDrag(widget, div, e));
+                header.addEventListener('touchstart', (e) => startDrag(widget, div, e), { passive: false });
+
+                resize.addEventListener('mousedown', (e) => startResize(widget, div, e));
+                resize.addEventListener('touchstart', (e) => startResize(widget, div, e), { passive: false });
+
+                $grid.appendChild(div);
+                return div;
+            }
+
+            // ============================================================
+            //  POPULATE WIDGET BODY
+            // ============================================================
+            function populateWidgetBody(widget, body) {
+                const type = widget.type;
+                const data = widget.data;
+                body.innerHTML = '';
+
+                switch (type) {
+                    case 'clock': {
+                        const mode = data.mode || 'digital';
+                        if (mode === 'digital') {
+                            const span = document.createElement('span');
+                            span.className = 'clock-digital';
+                            span.id = `clock-${widget.id}`;
+                            span.textContent = formatTime(new Date());
+                            body.appendChild(span);
+
+                            if (!window._clockIntervals) window._clockIntervals = {};
+                            clearInterval(window._clockIntervals[widget.id]);
+                            window._clockIntervals[widget.id] = setInterval(() => {
+                                const el = document.getElementById(`clock-${widget.id}`);
+                                if (el) el.textContent = formatTime(new Date());
+                            }, 1000);
+                        } else {
+                            const container = document.createElement('div');
+                            container.className = 'clock-analog';
+                            container.id = `clock-${widget.id}`;
+                            const hour = document.createElement('div'); hour.className = 'hand hour';
+                            const minute = document.createElement('div'); minute.className = 'hand minute';
+                            const second = document.createElement('div'); second.className = 'hand second';
+                            const dot = document.createElement('div'); dot.className = 'center-dot';
+                            container.append(hour, minute, second, dot);
+                            body.appendChild(container);
+
+                            function updateAnalog() {
+                                const d = new Date();
+                                const h = d.getHours() % 12;
+                                const m = d.getMinutes();
+                                const s = d.getSeconds();
+                                hour.style.transform = `rotate(${(h + m / 60) * 30}deg)`;
+                                minute.style.transform = `rotate(${m * 6 + s * 0.1}deg)`;
+                                second.style.transform = `rotate(${s * 6}deg)`;
+                            }
+                            updateAnalog();
+                            if (!window._clockAnalogIntervals) window._clockAnalogIntervals = {};
+                            clearInterval(window._clockAnalogIntervals[widget.id]);
+                            window._clockAnalogIntervals[widget.id] = setInterval(updateAnalog, 1000);
+                        }
+                        break;
+                    }
+
+                    case 'date': {
+                        const div = document.createElement('div');
+                        div.className = 'date-display';
+                        const d = new Date();
+                        div.innerHTML = `
+                            <span class="day-name">${d.toLocaleDateString('en-US', { weekday: 'long' })}</span>,
+                            <span class="date-num">${d.getDate()}</span>
+                            <span>${d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
+                            <div class="date-open-cal"><i class="fas fa-calendar-alt"></i> Calendar</div>
+                        `;
+                        body.appendChild(div);
+                        div.querySelector('.date-open-cal').addEventListener('click', openCalendar);
+                        break;
+                    }
+
+                    case 'weather': {
+                        const div = document.createElement('div');
+                        div.className = 'weather-body';
+                        const iconMap = { 'Sunny': 'fa-sun', 'Cloudy': 'fa-cloud', 'Rainy': 'fa-cloud-rain', 'Stormy': 'fa-bolt', 'Snowy': 'fa-snowflake' };
+                        const icon = document.createElement('i'); icon.className = `fas ${iconMap[data.condition] || 'fa-sun'} weather-icon`;
+                        const temp = document.createElement('span'); temp.className = 'weather-temp'; temp.textContent = data.temp || '24°C';
+                        const condition = document.createElement('span'); condition.className = 'weather-condition'; condition.textContent = data.condition || 'Sunny';
+                        const city = document.createElement('span'); city.className = 'weather-city'; city.textContent = data.city || 'San Francisco';
+                        div.append(icon, temp, condition, city);
+                        body.appendChild(div);
+                        break;
+                    }
+
+                    case 'quote': {
+                        const div = document.createElement('div');
+                        div.className = 'quote-body';
+                        const icon = document.createElement('i'); icon.className = 'fas fa-quote-left quote-icon';
+                        const text = document.createElement('p'); text.className = 'quote-text'; text.textContent = data.text || 'Focus on being productive instead of busy.';
+                        const author = document.createElement('span'); author.className = 'quote-author'; author.textContent = `— ${data.author || 'Tim Ferriss'}`;
+                        div.append(icon, text, author);
+                        body.appendChild(div);
+                        break;
+                    }
+
+                    case 'links': {
+                        const grid = document.createElement('div');
+                        grid.className = 'links-grid';
+                        (data.links || []).forEach((link, idx) => {
+                            const a = document.createElement('a');
+                            a.className = 'link-item';
+                            a.href = link.url;
+                            a.target = '_blank';
+                            a.rel = 'noopener noreferrer';
+                            a.title = link.label;
+
+                            const img = document.createElement('img');
+                            img.src = link.icon || getFavicon(link.url);
+                            img.alt = link.label;
+                            img.loading = 'lazy';
+
+                            const label = document.createElement('span');
+                            label.className = 'link-label';
+                            label.textContent = link.label;
+
+                            a.append(img, label);
+                            if (idx < 9) {
+                                const shortcut = document.createElement('span');
+                                shortcut.className = 'link-shortcut';
+                                shortcut.textContent = `Alt+${idx + 1}`;
+                                a.appendChild(shortcut);
+                            }
+                            grid.appendChild(a);
+                        });
+                        body.appendChild(grid);
+                        break;
+                    }
+
+                    case 'search': {
+                        const bar = document.createElement('div');
+                        bar.className = 'search-bar';
+                        const engine = data.engine || 'google';
+
+                        const icon = document.createElement('i'); icon.className = 'fas fa-search';
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.placeholder = 'Search or enter URL...';
+                        input.setAttribute('aria-label', 'Search');
+
+                        const select = document.createElement('select');
+                        select.className = 'search-engine-select';
+                        Object.entries(SEARCH_ENGINES).forEach(([key, val]) => {
+                            const opt = document.createElement('option');
+                            opt.value = key;
+                            opt.textContent = val.label;
+                            if (key === engine) opt.selected = true;
+                            select.appendChild(opt);
+                        });
+
+                        bar.append(icon, input, select);
+                        body.appendChild(bar);
+
+                        select.addEventListener('change', () => { data.engine = select.value; saveState(); });
+                        input.addEventListener('keydown', (e) => {
+                            if (e.key === 'Enter') {
+                                const q = input.value.trim();
+                                if (!q) return;
+                                if (q.startsWith('http://') || q.startsWith('https://')) {
+                                    window.open(q, '_blank');
+                                } else {
+                                    const eng = select.value;
+                                    const url = SEARCH_ENGINES[eng]?.url || SEARCH_ENGINES.google.url;
+                                    window.open(url + encodeURIComponent(q), '_blank');
+                                }
+                            }
+                        });
+                        break;
+                    }
+
+                    case 'notes': {
+                        const container = document.createElement('div');
+                        container.className = 'flex-col';
+                        const list = document.createElement('ul');
+                        list.className = 'notes-list';
+
+                        function renderNotes() {
+                            list.innerHTML = '';
+                            (data.notes || []).forEach((note, idx) => {
+                                const li = document.createElement('li');
+                                const check = document.createElement('span');
+                                check.className = `note-check${note.done ? ' done' : ''}`;
+                                check.addEventListener('click', () => {
+                                    note.done = !note.done;
+                                    saveState();
+                                    renderNotes();
+                                });
+
+                                const text = document.createElement('span');
+                                text.className = `note-text${note.done ? ' done-text' : ''}`;
+                                text.textContent = note.text;
+
+                                const del = document.createElement('button');
+                                del.className = 'note-del';
+                                del.innerHTML = '<i class="fas fa-times"></i>';
+                                del.addEventListener('click', () => {
+                                    data.notes.splice(idx, 1);
+                                    saveState();
+                                    renderNotes();
+                                });
+                                li.append(check, text, del);
+                                list.appendChild(li);
+                            });
+                        }
+                        renderNotes();
+
+                        const row = document.createElement('div');
+                        row.className = 'note-input-row';
+                        const inp = document.createElement('input');
+                        inp.type = 'text';
+                        inp.placeholder = 'Add task...';
+                        const btn = document.createElement('button');
+                        btn.innerHTML = '<i class="fas fa-plus"></i>';
+                        btn.addEventListener('click', () => {
+                            const val = inp.value.trim();
+                            if (!val) return;
+                            if (!data.notes) data.notes = [];
+                            data.notes.push({ text: val, done: false });
+                            inp.value = '';
+                            saveState();
+                            renderNotes();
+                        });
+                        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') btn.click(); });
+                        row.append(inp, btn);
+                        container.append(list, row);
+                        body.appendChild(container);
+                        break;
+                    }
+
+                    case 'stats': {
+                        const container = document.createElement('div');
+                        container.className = 'flex-col';
+                        const stats = [
+                            { label: 'CPU', key: 'cpu', value: '0%' },
+                            { label: 'Memory', key: 'memory', value: '0%' },
+                            { label: 'Uptime', key: 'uptime', value: '0s' },
+                        ];
+                        stats.forEach(stat => {
+                            const row = document.createElement('div');
+                            row.className = 'stat-row';
+                            row.innerHTML = `<span class="stat-label">${stat.label}</span><span class="stat-value" id="stat-${stat.key}-${widget.id}">${stat.value}</span>`;
+                            container.appendChild(row);
+                            const bar = document.createElement('div'); bar.className = 'stat-bar';
+                            const fill = document.createElement('div'); fill.className = 'stat-fill'; fill.id = `stat-bar-${stat.key}-${widget.id}`;
+                            bar.appendChild(fill);
+                            container.appendChild(bar);
+                        });
+                        body.appendChild(container);
+
+                        if (!window._statIntervals) window._statIntervals = {};
+                        clearInterval(window._statIntervals[widget.id]);
+                        window._statIntervals[widget.id] = setInterval(() => {
+                            const cpu = Math.round(Math.random() * 50 + 15);
+                            const mem = Math.round(Math.random() * 40 + 30);
+                            const uptime = Math.floor(performance.now() / 1000);
+                            const h = Math.floor(uptime / 3600);
+                            const m = Math.floor((uptime % 3600) / 60);
+                            const s = Math.floor(uptime % 60);
+                            const cpuEl = document.getElementById(`stat-cpu-${widget.id}`);
+                            const memEl = document.getElementById(`stat-memory-${widget.id}`);
+                            const uptimeEl = document.getElementById(`stat-uptime-${widget.id}`);
+                            const cpuBar = document.getElementById(`stat-bar-cpu-${widget.id}`);
+                            const memBar = document.getElementById(`stat-bar-memory-${widget.id}`);
+                            if (cpuEl) cpuEl.textContent = cpu + '%';
+                            if (memEl) memEl.textContent = mem + '%';
+                            if (uptimeEl) uptimeEl.textContent = `${h}h ${m}m ${s}s`;
+                            if (cpuBar) cpuBar.style.width = cpu + '%';
+                            if (memBar) memBar.style.width = mem + '%';
+                        }, 2000);
+                        break;
+                    }
+
+                    case 'pomodoro': {
+                        const container = document.createElement('div');
+                        container.className = 'pomo-container';
+
+                        const modeBadge = document.createElement('span');
+                        modeBadge.className = 'pomo-mode-badge';
+                        modeBadge.textContent = data.mode === 'work' ? '🎯 Focus' : '☕ Break';
+
+                        const timer = document.createElement('div');
+                        timer.className = 'pomo-timer';
+                        const mins = Math.floor((data.timeLeft || 1500) / 60).toString().padStart(2, '0');
+                        const secs = ((data.timeLeft || 1500) % 60).toString().padStart(2, '0');
+                        timer.textContent = `${mins}:${secs}`;
+
+                        const controls = document.createElement('div');
+                        controls.className = 'pomo-controls';
+                        const startBtn = document.createElement('button'); startBtn.className = 'pomo-btn'; startBtn.innerHTML = data.running ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>';
+                        const resetBtn = document.createElement('button'); resetBtn.className = 'pomo-btn'; resetBtn.innerHTML = '<i class="fas fa-rotate-left"></i>';
+                        controls.append(startBtn, resetBtn);
+
+                        container.append(modeBadge, timer, controls);
+                        body.appendChild(container);
+
+                        if (!window._pomoIntervals) window._pomoIntervals = {};
+                        clearInterval(window._pomoIntervals[widget.id]);
+
+                        if (data.running) {
+                            window._pomoIntervals[widget.id] = setInterval(() => {
+                                if (data.timeLeft > 0) {
+                                    data.timeLeft--;
+                                    const m = Math.floor(data.timeLeft / 60).toString().padStart(2, '0');
+                                    const s = (data.timeLeft % 60).toString().padStart(2, '0');
+                                    timer.textContent = `${m}:${s}`;
+                                } else {
+                                    playAudioChime();
+                                    data.mode = data.mode === 'work' ? 'break' : 'work';
+                                    data.timeLeft = (data.mode === 'work' ? data.workTime || 25 : data.breakTime || 5) * 60;
+                                    data.sessions = (data.sessions || 0) + 1;
+                                    modeBadge.textContent = data.mode === 'work' ? '🎯 Focus' : '☕ Break';
+                                    saveState();
+                                }
+                            }, 1000);
+                        }
+
+                        startBtn.addEventListener('click', () => {
+                            data.running = !data.running;
+                            saveState();
+                            reRenderWidget(widget.id);
+                        });
+
+                        resetBtn.addEventListener('click', () => {
+                            data.running = false;
+                            data.mode = 'work';
+                            data.timeLeft = (data.workTime || 25) * 60;
+                            saveState();
+                            reRenderWidget(widget.id);
+                        });
+                        break;
+                    }
+
+                    case 'habits': {
+                        const list = document.createElement('div');
+                        list.className = 'habits-list';
+                        (data.habits || []).forEach(habit => {
+                            const item = document.createElement('div');
+                            item.className = 'habit-item';
+                            const left = document.createElement('div'); left.className = 'habit-left';
+                            const check = document.createElement('div');
+                            check.className = `habit-check${habit.done ? ' done' : ''}`;
+                            check.textContent = '✓';
+                            check.addEventListener('click', () => {
+                                habit.done = !habit.done;
+                                habit.streak = habit.done ? (habit.streak || 0) + 1 : Math.max(0, (habit.streak || 1) - 1);
+                                saveState();
+                                populateWidgetBody(widget, body);
+                            });
+
+                            const title = document.createElement('span');
+                            title.textContent = habit.title;
+                            left.append(check, title);
+
+                            const streak = document.createElement('span');
+                            streak.className = 'habit-streak';
+                            streak.textContent = `${habit.streak || 0}d 🔥`;
+
+                            item.append(left, streak);
+                            list.appendChild(item);
+                        });
+                        body.appendChild(list);
+                        break;
+                    }
+
+                    case 'calculator': {
+                        const calcContainer = document.createElement('div');
+                        calcContainer.className = 'calc-container';
+                        const display = document.createElement('div');
+                        display.className = 'calc-display';
+                        display.textContent = data.expr || '0';
+
+                        const calcGrid = document.createElement('div');
+                        calcGrid.className = 'calc-grid';
+                        const keys = ['C', '(', ')', '/', '7', '8', '9', '*', '4', '5', '6', '-', '1', '2', '3', '+', '0', '.', 'DEL', '='];
+
+                        keys.forEach(k => {
+                            const btn = document.createElement('button');
+                            btn.className = `calc-btn${['/', '*', '-', '+'].includes(k) ? ' op' : k === '=' ? ' eq' : ''}`;
+                            btn.textContent = k;
+                            btn.addEventListener('click', () => {
+                                if (k === 'C') { data.expr = ''; }
+                                else if (k === 'DEL') { data.expr = data.expr.slice(0, -1); }
+                                else if (k === '=') {
+                                    try {
+                                        const res = Function('"use strict"; return (' + data.expr.replace(/[^0-9+\-*/().]/g, '') + ')')();
+                                        data.expr = Number.isFinite(res) ? res.toString() : 'Error';
+                                    } catch { data.expr = 'Error'; }
+                                } else {
+                                    if (data.expr === 'Error') data.expr = '';
+                                    data.expr += k;
+                                }
+                                display.textContent = data.expr || '0';
+                                saveState();
+                            });
+                            calcGrid.appendChild(btn);
+                        });
+
+                        calcContainer.append(display, calcGrid);
+                        body.appendChild(calcContainer);
+                        break;
+                    }
+
+                    case 'ambient': {
+                        const ambBody = document.createElement('div');
+                        ambBody.className = 'ambient-body';
+
+                        const playBtn = document.createElement('button');
+                        playBtn.className = 'ambient-play-btn';
+                        playBtn.innerHTML = data.playing ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>';
+
+                        const select = document.createElement('select');
+                        select.className = 'ambient-select';
+                        const options = [
+                            { val: 'rain', label: '🌧️ Gentle Rain' },
+                            { val: 'waves', label: '🌊 Ocean Waves' },
+                            { val: 'white', label: '🎧 White Noise' },
+                        ];
+                        options.forEach(o => {
+                            const opt = document.createElement('option');
+                            opt.value = o.val;
+                            opt.textContent = o.label;
+                            if (o.val === data.sound) opt.selected = true;
+                            select.appendChild(opt);
+                        });
+
+                        ambBody.append(playBtn, select);
+                        body.appendChild(ambBody);
+
+                        select.addEventListener('change', () => {
+                            data.sound = select.value;
+                            if (data.playing) toggleAmbientAudio(data.sound, true);
+                            saveState();
+                        });
+
+                        playBtn.addEventListener('click', () => {
+                            data.playing = !data.playing;
+                            toggleAmbientAudio(data.sound, data.playing);
+                            playBtn.innerHTML = data.playing ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>';
+                            saveState();
+                        });
+                        break;
+                    }
+
+                    case 'news': {
+                        const newsList = document.createElement('div');
+                        newsList.className = 'news-list';
+                        (data.newsList || []).forEach(item => {
+                            const a = document.createElement('a');
+                            a.className = 'news-item';
+                            a.href = item.url;
+                            a.target = '_blank';
+                            a.rel = 'noopener noreferrer';
+                            a.innerHTML = `
+                                <div>${item.title}</div>
+                                <div class="news-meta"><span>${item.domain || 'news'}</span><span>▲ ${item.points || 100}</span></div>
+                            `;
+                            newsList.appendChild(a);
+                        });
+                        body.appendChild(newsList);
+                        break;
+                    }
+
+                    case 'crypto': {
+                        const cryptoGrid = document.createElement('div');
+                        cryptoGrid.className = 'crypto-grid';
+                        (data.watchlist || []).forEach(coin => {
+                            const card = document.createElement('div');
+                            card.className = 'crypto-card';
+                            card.innerHTML = `
+                                <div class="crypto-symbol">${coin.symbol}</div>
+                                <div class="crypto-price">${coin.price}</div>
+                                <div class="crypto-change ${coin.up ? 'up' : 'down'}">${coin.change}</div>
+                            `;
+                            cryptoGrid.appendChild(card);
+                        });
+                        body.appendChild(cryptoGrid);
+                        break;
+                    }
+
+                    case 'scratchpad': {
+                        const container = document.createElement('div');
+                        container.className = 'flex-col';
+                        container.style.height = '100%';
+
+                        const area = document.createElement('textarea');
+                        area.className = 'scratchpad-area';
+                        area.value = data.text || '';
+                        area.placeholder = 'Type quick notes here...';
+
+                        const bar = document.createElement('div');
+                        bar.className = 'scratchpad-bar';
+                        const count = document.createElement('span');
+                        count.textContent = `${area.value.length} chars`;
+
+                        const copyBtn = document.createElement('button');
+                        copyBtn.className = 'note-del';
+                        copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy';
+                        copyBtn.addEventListener('click', () => {
+                            navigator.clipboard.writeText(area.value);
+                            copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                            setTimeout(() => copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy', 1500);
+                        });
+
+                        bar.append(count, copyBtn);
+                        container.append(area, bar);
+                        body.appendChild(container);
+
+                        area.addEventListener('input', () => {
+                            data.text = area.value;
+                            count.textContent = `${area.value.length} chars`;
+                            saveState();
+                        });
+                        break;
+                    }
+
+                    default:
+                        body.textContent = `[${type}]`;
+                }
+            }
+
+            // ============================================================
+            //  AMBIENT AUDIO SYNTHESIZER
+            // ============================================================
+            function toggleAmbientAudio(type, play) {
+                try {
+                    if (!play) {
+                        if (ambientNodes) {
+                            ambientNodes.gain.gain.exponentialRampToValueAtTime(0.0001, ambientAudioCtx.currentTime + 0.5);
+                            setTimeout(() => {
+                                ambientNodes.source.stop();
+                                ambientNodes = null;
+                            }, 500);
+                        }
+                        return;
+                    }
+
+                    if (!ambientAudioCtx) ambientAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    if (ambientAudioCtx.state === 'suspended') ambientAudioCtx.resume();
+
+                    const bufferSize = ambientAudioCtx.sampleRate * 2;
+                    const noiseBuffer = ambientAudioCtx.createBuffer(1, bufferSize, ambientAudioCtx.sampleRate);
+                    const output = noiseBuffer.getChannelData(0);
+                    let lastOut = 0.0;
+                    for (let i = 0; i < bufferSize; i++) {
+                        const white = Math.random() * 2 - 1;
+                        output[i] = (lastOut + (0.02 * white)) / 1.02;
+                        lastOut = output[i];
+                    }
+
+                    const whiteNoise = ambientAudioCtx.createBufferSource();
+                    whiteNoise.buffer = noiseBuffer;
+                    whiteNoise.loop = true;
+
+                    const filter = ambientAudioCtx.createBiquadFilter();
+                    filter.type = type === 'rain' ? 'lowpass' : type === 'waves' ? 'bandpass' : 'highpass';
+                    filter.frequency.setValueAtTime(type === 'rain' ? 800 : 400, ambientAudioCtx.currentTime);
+
+                    const gain = ambientAudioCtx.createGain();
+                    gain.gain.setValueAtTime(0.01, ambientAudioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.12, ambientAudioCtx.currentTime + 0.5);
+
+                    whiteNoise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ambientAudioCtx.destination);
+                    whiteNoise.start();
+
+                    ambientNodes = { source: whiteNoise, gain };
+                } catch (e) {}
+            }
+
+            // ============================================================
+            //  WIDGET CRUD
+            // ============================================================
+            function addWidget(type, opts = {}) {
+                const widget = createWidget(type, opts);
+                state.widgets.push(widget);
+                renderWidget(widget);
+                saveState();
+                return widget;
+            }
+
+            function deleteWidget(id) {
+                const idx = state.widgets.findIndex(w => w.id === id);
+                if (idx === -1) return;
+                state.widgets.splice(idx, 1);
+                const el = getWidgetEl(id);
+                if (el) el.remove();
+                clearWidgetIntervals(id);
+                saveState();
+            }
+
+            function duplicateWidget(id) {
+                const orig = getWidgetData(id);
+                if (!orig) return;
+                const copy = JSON.parse(JSON.stringify(orig));
+                copy.id = uid();
+                copy.data = orig.data ? JSON.parse(JSON.stringify(orig.data)) : {};
+                const spot = findFreeSpot(copy.w || 1, copy.h || 1);
+                copy.col = spot.col;
+                copy.row = spot.row;
+                state.widgets.push(copy);
+                renderWidget(copy);
+                saveState();
+            }
+
+            function reRenderWidget(id) {
+                const widget = getWidgetData(id);
+                if (!widget) return;
+                clearWidgetIntervals(id);
+                renderWidget(widget);
+            }
+
+            function clearWidgetIntervals(id) {
+                if (window._clockIntervals?.[id]) { clearInterval(window._clockIntervals[id]); delete window._clockIntervals[id]; }
+                if (window._clockAnalogIntervals?.[id]) { clearInterval(window._clockAnalogIntervals[id]); delete window._clockAnalogIntervals[id]; }
+                if (window._statIntervals?.[id]) { clearInterval(window._statIntervals[id]); delete window._statIntervals[id]; }
+                if (window._pomoIntervals?.[id]) { clearInterval(window._pomoIntervals[id]); delete window._pomoIntervals[id]; }
+            }
+
+            function setWidgetShape(shape) {
+                state.shape = shape;
+                $shapeBtns.querySelectorAll('button').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.shape === shape);
+                });
+                state.widgets.forEach(w => {
+                    w.shape = shape;
+                    const el = getWidgetEl(w.id);
+                    if (el) el.className = `widget widget-${w.type} shape-${shape}`;
+                });
+                saveState();
+            }
+
+            function quickEditWidget(id) {
+                const widget = getWidgetData(id);
+                if (!widget) return;
+
+                if (widget.type === 'links') {
+                    const json = prompt('Edit links (JSON array of {label, url}):', JSON.stringify(widget.data.links || [], null, 2));
+                    if (json) {
+                        try {
+                            const parsed = JSON.parse(json);
+                            if (Array.isArray(parsed)) {
+                                widget.data.links = parsed;
+                                saveState();
+                                reRenderWidget(id);
+                            }
+                        } catch {}
+                    }
+                } else if (widget.type === 'clock') {
+                    widget.data.mode = widget.data.mode === 'digital' ? 'analog' : 'digital';
+                    saveState();
+                    reRenderWidget(id);
+                } else {
+                    const json = prompt(`Edit ${widget.type} data (JSON):`, JSON.stringify(widget.data, null, 2));
+                    if (json) {
+                        try {
+                            const parsed = JSON.parse(json);
+                            widget.data = parsed;
+                            saveState();
+                            reRenderWidget(id);
+                        } catch {}
+                    }
+                }
+            }
+
+            // ============================================================
+            //  DRAG & RESIZE
+            // ============================================================
+            function startDrag(widget, el, e) {
+                if (e.target.closest('.widget-controls')) return;
+                const touch = e.touches ? e.touches[0] : e;
+                dragState = {
+                    widget, el,
+                    startX: touch.clientX, startY: touch.clientY,
+                    startCol: widget.col || 0, startRow: widget.row || 0,
+                };
+                el.classList.add('dragging');
+                el.style.zIndex = 1000;
+                document.body.style.cursor = 'grabbing';
+                if (e.cancelable) e.preventDefault();
+            }
+
+            function startResize(widget, el, e) {
+                const touch = e.touches ? e.touches[0] : e;
+                resizeState = {
+                    widget, el,
+                    startX: touch.clientX, startY: touch.clientY,
+                    startW: widget.w || 1, startH: widget.h || 1,
+                };
+                el.style.zIndex = 1000;
+                if (e.cancelable) e.preventDefault();
+            }
+
+            function onPointerMove(e) {
+                const touch = e.touches ? e.touches[0] : e;
+                if (dragState) {
+                    const { widget, el } = dragState;
+                    const gridRect = $grid.getBoundingClientRect();
+                    const g = calcGrid();
+                    const relX = touch.clientX - gridRect.left - g.pad;
+                    const relY = touch.clientY - gridRect.top - g.pad;
+
+                    let col = Math.floor(relX / (g.cell + g.gap));
+                    let row = Math.floor(relY / (g.cell + g.gap));
+                    col = clamp(col, 0, g.cols - (widget.w || 1));
+                    row = clamp(row, 0, g.rows - (widget.h || 1));
+
+                    if (col !== widget.col || row !== widget.row) {
+                        if (!hasOverlap(widget.id, col, row, widget.w || 1, widget.h || 1)) {
+                            widget.col = col;
+                            widget.row = row;
+                            updateWidgetPosition(widget, el);
+                        }
+                    }
+                    if (e.cancelable) e.preventDefault();
+                }
+
+                if (resizeState) {
+                    const { widget, el } = resizeState;
+                    const gridRect = $grid.getBoundingClientRect();
+                    const g = calcGrid();
+                    const relX = touch.clientX - gridRect.left - g.pad;
+                    const relY = touch.clientY - gridRect.top - g.pad;
+
+                    let newW = Math.max(1, Math.floor(relX / (g.cell + g.gap)) - (widget.col || 0) + 1);
+                    let newH = Math.max(1, Math.floor(relY / (g.cell + g.gap)) - (widget.row || 0) + 1);
+                    newW = Math.min(newW, g.cols - (widget.col || 0));
+                    newH = Math.min(newH, g.rows - (widget.row || 0));
+
+                    if ((newW !== widget.w || newH !== widget.h) && !hasOverlap(widget.id, widget.col || 0, widget.row || 0, newW, newH)) {
+                        widget.w = newW;
+                        widget.h = newH;
+                        updateWidgetPosition(widget, el);
+                    }
+                    if (e.cancelable) e.preventDefault();
+                }
+            }
+
+            function onPointerUp() {
+                if (dragState) {
+                    dragState.el.classList.remove('dragging');
+                    dragState.el.style.zIndex = '';
+                    document.body.style.cursor = '';
+                    dragState = null;
+                    saveState();
+                }
+                if (resizeState) {
+                    resizeState.el.style.zIndex = '';
+                    resizeState = null;
+                    saveState();
+                }
+            }
+
+            // ============================================================
+            //  CONTEXT MENU & CALENDAR
+            // ============================================================
+            function showContextMenu(x, y) {
+                $contextMenu.hidden = false;
+                $contextMenu.style.left = Math.min(x, window.innerWidth - 170) + 'px';
+                $contextMenu.style.top = Math.min(y, window.innerHeight - 110) + 'px';
+            }
+
+            function hideContextMenu() {
+                $contextMenu.hidden = true;
+                contextTargetId = null;
+            }
+
+            $contextMenu.addEventListener('click', (e) => {
+                const action = e.target.closest('.ctx-item')?.dataset.action;
+                if (!action || contextTargetId === null) return;
+                switch (action) {
+                    case 'edit': quickEditWidget(contextTargetId); break;
+                    case 'duplicate': duplicateWidget(contextTargetId); break;
+                    case 'delete': deleteWidget(contextTargetId); break;
+                }
+                hideContextMenu();
+            });
+
+            function openCalendar() {
+                $calendarModal.hidden = false;
+                requestAnimationFrame(() => $calendarModal.classList.add('open'));
+                renderCalendar();
+            }
+
+            function closeCalendar() {
+                $calendarModal.classList.remove('open');
+                $calendarModal.hidden = true;
+            }
+
+            function renderCalendar() {
+                const year = calDate.getFullYear();
+                const month = calDate.getMonth();
+                const today = new Date();
+                const firstDay = new Date(year, month, 1).getDay();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                const daysInPrev = new Date(year, month, 0).getDate();
+
+                $calMonthYear.textContent = new Date(year, month).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+                let html = '';
+                const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                dayNames.forEach(d => { html += `<div class="cal-day-header">${d}</div>`; });
+
+                for (let i = firstDay - 1; i >= 0; i--) html += `<div class="cal-day other-month">${daysInPrev - i}</div>`;
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear();
+                    html += `<div class="cal-day${isToday ? ' today' : ''}">${d}</div>`;
+                }
+                const totalCells = firstDay + daysInMonth;
+                const remaining = (7 - (totalCells % 7)) % 7;
+                for (let i = 1; i <= remaining; i++) html += `<div class="cal-day other-month">${i}</div>`;
+                $calGrid.innerHTML = html;
+            }
+
+            // ============================================================
+            //  COMMAND PALETTE
+            // ============================================================
+            function openCommandPalette() {
+                $cmdPaletteModal.hidden = false;
+                requestAnimationFrame(() => $cmdPaletteModal.classList.add('open'));
+                $cmdInput.value = '';
+                cmdSelectedIndex = 0;
+                renderCommandPalette('');
+                setTimeout(() => $cmdInput.focus(), 50);
+            }
+
+            function closeCommandPalette() {
+                $cmdPaletteModal.classList.remove('open');
+                $cmdPaletteModal.hidden = true;
+            }
+
+            function renderCommandPalette(query) {
+                const q = query.trim().toLowerCase();
+                let items = [];
+
+                // Check Math Evaluator
+                if (q && /^[0-9+\-*/().\s^%]+$/.test(q)) {
+                    try {
+                        const exprClean = q.replace(/\^/g, '**');
+                        const res = Function('"use strict"; return (' + exprClean + ')')();
+                        if (Number.isFinite(res)) {
+                            items.push({
+                                icon: 'fa-calculator',
+                                title: `= ${res}`,
+                                desc: `Math Result for ${q}`,
+                                action: () => navigator.clipboard.writeText(res.toString()),
+                                badge: 'Math'
+                            });
+                        }
+                    } catch {}
+                }
+
+                // Bangs Search
+                const firstWord = q.split(' ')[0];
+                if (BANGS[firstWord]) {
+                    const bangQuery = q.slice(firstWord.length).trim();
+                    items.push({
+                        icon: 'fa-search',
+                        title: `Search ${BANGS[firstWord].name} for "${bangQuery || '...'}"`,
+                        action: () => {
+                            if (bangQuery) window.open(BANGS[firstWord].url + encodeURIComponent(bangQuery), '_blank');
+                        },
+                        badge: BANGS[firstWord].name
+                    });
+                }
+
+                // Link Bookmarks Search
+                state.widgets.filter(w => w.type === 'links').forEach(w => {
+                    (w.data.links || []).forEach(link => {
+                        if (!q || link.label.toLowerCase().includes(q) || link.url.toLowerCase().includes(q)) {
+                            items.push({
+                                icon: 'fa-link',
+                                title: link.label,
+                                desc: link.url,
+                                action: () => window.open(link.url, '_blank'),
+                                badge: 'Bookmark'
+                            });
+                        }
+                    });
+                });
+
+                // System Commands
+                const commands = [
+                    { name: 'Toggle Theme (Light / Dark)', icon: 'fa-adjust', action: toggleTheme, badge: 'System' },
+                    { name: 'Add Pomodoro Focus Timer Widget', icon: 'fa-stopwatch', action: () => addWidget('pomodoro', { w: 2, h: 1 }), badge: 'Widget' },
+                    { name: 'Add Habit Tracker Widget', icon: 'fa-fire', action: () => addWidget('habits', { w: 2, h: 1 }), badge: 'Widget' },
+                    { name: 'Add Mini Calculator Widget', icon: 'fa-calculator', action: () => addWidget('calculator', { w: 2, h: 2 }), badge: 'Widget' },
+                    { name: 'Add Ambient Sound Generator', icon: 'fa-headphones', action: () => addWidget('ambient', { w: 2, h: 1 }), badge: 'Widget' },
+                    { name: 'Add HackerNews Tech Feed', icon: 'fa-newspaper', action: () => addWidget('news', { w: 3, h: 2 }), badge: 'Widget' },
+                    { name: 'Add Crypto Watchlist Widget', icon: 'fa-coins', action: () => addWidget('crypto', { w: 2, h: 1 }), badge: 'Widget' },
+                    { name: 'Add Scratchpad Notes Widget', icon: 'fa-sticky-note', action: () => addWidget('scratchpad', { w: 2, h: 1 }), badge: 'Widget' },
+                    { name: 'Open Calendar Modal', icon: 'fa-calendar', action: openCalendar, badge: 'Modal' },
+                    { name: 'Open Dashboard Settings', icon: 'fa-cog', action: () => {
+                        $editPanel.classList.add('open');
+                        $editToggle.classList.add('active');
+                        $editPanel.hidden = false;
+                    }, badge: 'Settings' },
+                ];
+
+                commands.forEach(cmd => {
+                    if (!q || cmd.name.toLowerCase().includes(q)) {
+                        items.push({
+                            icon: cmd.icon,
+                            title: cmd.name,
+                            action: cmd.action,
+                            badge: cmd.badge
+                        });
+                    }
+                });
+
+                // General Web Search Fallback
+                if (q && items.length === 0) {
+                    items.push({
+                        icon: 'fa-globe',
+                        title: `Search Google for "${q}"`,
+                        action: () => window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank'),
+                        badge: 'Google'
+                    });
+                }
+
+                cmdCurrentItems = items;
+                cmdSelectedIndex = clamp(cmdSelectedIndex, 0, Math.max(0, items.length - 1));
+
+                $cmdResults.innerHTML = '';
+                items.forEach((item, idx) => {
+                    const div = document.createElement('div');
+                    div.className = `cmd-item${idx === cmdSelectedIndex ? ' selected' : ''}`;
+                    div.innerHTML = `
+                        <div class="cmd-item-title">
+                            <i class="fas ${item.icon}"></i>
+                            <div>
+                                <div>${item.title}</div>
+                                ${item.desc ? `<div style="font-size:0.65rem; color:var(--text-muted);">${item.desc}</div>` : ''}
+                            </div>
+                        </div>
+                        <span class="cmd-badge">${item.badge}</span>
+                    `;
+                    div.addEventListener('click', () => {
+                        item.action();
+                        closeCommandPalette();
+                    });
+                    $cmdResults.appendChild(div);
+                });
+            }
+
+            // ============================================================
+            //  STORAGE & PERSISTENCE
+            // ============================================================
+            function saveState() {
+                const dataToSave = {
+                    widgets: state.widgets,
+                    background: state.background,
+                    theme: state.theme,
+                    accentColor: state.accentColor,
+                    shape: state.shape,
+                    nextId: state.nextId,
+                };
+                try {
+                    localStorage.setItem('futurelab-state', JSON.stringify(dataToSave));
+                } catch (e) {}
+            }
+
+            function loadState() {
+                const savedState = localStorage.getItem('futurelab-state');
+                if (savedState) {
+                    try {
+                        const parsed = JSON.parse(savedState);
+                        if (Array.isArray(parsed.widgets)) state.widgets = parsed.widgets;
+                        if (parsed.background) state.background = parsed.background;
+                        if (parsed.theme) state.theme = parsed.theme;
+                        if (parsed.accentColor) state.accentColor = parsed.accentColor;
+                        if (parsed.shape) state.shape = parsed.shape;
+                        if (parsed.nextId) state.nextId = parsed.nextId;
+                    } catch (e) {}
+                }
+
+                if (!state.widgets || state.widgets.length === 0) {
+                    initDefaultWidgets();
+                }
+            }
+
+            function initDefaultWidgets() {
+                state.widgets = [
+                    createWidget('clock', { col: 0, row: 0, w: 2, h: 1, data: { mode: 'digital' } }),
+                    createWidget('date', { col: 2, row: 0, w: 2, h: 1 }),
+                    createWidget('weather', { col: 4, row: 0, w: 2, h: 1, data: { temp: '24°C', condition: 'Sunny', city: 'San Francisco' } }),
+                    createWidget('search', { col: 0, row: 1, w: 4, h: 1, data: { engine: 'google' } }),
+                    createWidget('stats', { col: 4, row: 1, w: 2, h: 2 }),
+                    createWidget('links', {
+                        col: 0, row: 2, w: 4, h: 1,
+                        data: {
+                            links: [
+                                { label: 'GitHub', url: 'https://github.com' },
+                                { label: 'YouTube', url: 'https://youtube.com' },
+                                { label: 'Gmail', url: 'https://mail.google.com' },
+                                { label: 'Reddit', url: 'https://reddit.com' },
+                                { label: 'X / Twitter', url: 'https://x.com' },
+                                { label: 'ChatGPT', url: 'https://chatgpt.com' },
+                            ]
+                        }
+                    }),
+                    createWidget('notes', {
+                        col: 0, row: 3, w: 3, h: 1,
+                        data: {
+                            notes: [
+                                { text: 'Press Ctrl+K to open Command Palette 🚀', done: true },
+                                { text: 'Customize widgets & accent colors in Settings ⚙️', done: false },
+                            ]
+                        }
+                    }),
+                    createWidget('quote', {
+                        col: 3, row: 3, w: 3, h: 1,
+                        data: {
+                            text: 'Focus on being productive instead of busy.',
+                            author: 'Tim Ferriss'
+                        }
+                    }),
+                ];
+                saveState();
+            }
+
+            function renderAllWidgets() {
+                $grid.innerHTML = '';
+                state.widgets.forEach(w => renderWidget(w));
+            }
+
+            // ============================================================
+            //  EVENT BINDINGS & INIT
+            // ============================================================
+            function bindEvents() {
+                window.addEventListener('mousemove', onPointerMove, { passive: false });
+                window.addEventListener('touchmove', onPointerMove, { passive: false });
+                window.addEventListener('mouseup', onPointerUp);
+                window.addEventListener('touchend', onPointerUp);
+
+                let resizeTimeout;
+                window.addEventListener('resize', () => {
+                    clearTimeout(resizeTimeout);
+                    resizeTimeout = setTimeout(applyGrid, 100);
+                });
+
+                $editToggle.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isOpen = $editPanel.classList.toggle('open');
+                    $editToggle.classList.toggle('active', isOpen);
+                    $editPanel.hidden = !isOpen;
+                });
+
+                $editPanel.addEventListener('click', (e) => e.stopPropagation());
+
+                $addWidgetBtns.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-type]');
+                    if (!btn) return;
+                    const type = btn.dataset.type;
+                    const spot = findFreeSpot(2, 1);
+                    addWidget(type, { col: spot.col, row: spot.row, w: 2, h: 1 });
+                });
+
+                $accentPicker.addEventListener('click', (e) => {
+                    const dot = e.target.closest('.accent-dot');
+                    if (!dot) return;
+                    setAccentColor(dot.dataset.color);
+                });
+
+                $shapeBtns.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-shape]');
+                    if (!btn) return;
+                    setWidgetShape(btn.dataset.shape);
+                });
+
+                $bgUrlApply.addEventListener('click', () => {
+                    const url = $bgUrlInput.value.trim();
+                    if (url) setBackgroundURL(url);
+                });
+
+                $bgUrlInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        const url = $bgUrlInput.value.trim();
+                        if (url) setBackgroundURL(url);
+                    }
+                });
+
+                $bgBlur.addEventListener('input', (e) => {
+                    const val = parseFloat(e.target.value);
+                    state.background.blur = val;
+                    updateBackgroundBlur();
+                    saveState();
+                });
+
+                $themeToggle.addEventListener('click', toggleTheme);
+
+                $backupExport.addEventListener('click', () => {
+                    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'futurelab-dashboard-backup.json';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                });
+
+                $backupImport.addEventListener('click', () => $backupImportInput.click());
+                $backupImportInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (evt) => {
+                        try {
+                            const parsed = JSON.parse(evt.target.result);
+                            if (parsed && Array.isArray(parsed.widgets)) {
+                                Object.assign(state, parsed);
+                                saveState();
+                                init();
+                            }
+                        } catch { alert('Invalid backup JSON file.'); }
+                    };
+                    reader.readAsText(file);
+                    $backupImportInput.value = '';
+                });
+
+                $resetAll.addEventListener('click', () => {
+                    if (confirm('Are you sure you want to reset all dashboard settings and widgets?')) {
+                        localStorage.clear();
+                        state.widgets = [];
+                        state.background = { type: 'preset', value: 'cyber-1', url: '', blur: 2 };
+                        state.theme = 'dark';
+                        state.accentColor = '#00f0ff';
+                        state.shape = 'rounded';
+                        state.nextId = 1;
+
+                        setTheme('dark');
+                        setAccentColor('#00f0ff');
+                        setWidgetShape('rounded');
+                        buildBgPresetUI();
+                        renderBackground();
+                        initDefaultWidgets();
+                        applyGrid();
+                        renderAllWidgets();
+                    }
+                });
+
+                $cmdLauncherBtn.addEventListener('click', openCommandPalette);
+
+                $cmdInput.addEventListener('input', (e) => {
+                    cmdSelectedIndex = 0;
+                    renderCommandPalette(e.target.value);
+                });
+
+                $cmdInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        cmdSelectedIndex = (cmdSelectedIndex + 1) % Math.max(1, cmdCurrentItems.length);
+                        renderCommandPalette($cmdInput.value);
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        cmdSelectedIndex = (cmdSelectedIndex - 1 + cmdCurrentItems.length) % Math.max(1, cmdCurrentItems.length);
+                        renderCommandPalette($cmdInput.value);
+                    } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (cmdCurrentItems[cmdSelectedIndex]) {
+                            cmdCurrentItems[cmdSelectedIndex].action();
+                            closeCommandPalette();
+                        }
+                    }
+                });
+
+                $cmdPaletteModal.addEventListener('click', (e) => {
+                    if (e.target === $cmdPaletteModal) closeCommandPalette();
+                });
+
+                $calPrev.addEventListener('click', () => { calDate.setMonth(calDate.getMonth() - 1); renderCalendar(); });
+                $calNext.addEventListener('click', () => { calDate.setMonth(calDate.getMonth() + 1); renderCalendar(); });
+                $calClose.addEventListener('click', closeCalendar);
+                $calendarModal.addEventListener('click', (e) => {
+                    if (e.target === $calendarModal) closeCalendar();
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (!$contextMenu.contains(e.target)) hideContextMenu();
+                });
+
+                document.addEventListener('contextmenu', (e) => {
+                    if (!e.target.closest('.widget')) hideContextMenu();
+                });
+
+                window.addEventListener('keydown', (e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                        e.preventDefault();
+                        if ($cmdPaletteModal.classList.contains('open')) closeCommandPalette();
+                        else openCommandPalette();
+                    } else if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+                        e.preventDefault();
+                        openCommandPalette();
+                    } else if (e.key === 'Escape') {
+                        closeCalendar();
+                        closeCommandPalette();
+                        hideContextMenu();
+                        if ($editPanel.classList.contains('open')) {
+                            $editPanel.classList.remove('open');
+                            $editToggle.classList.remove('active');
+                            $editPanel.hidden = true;
+                        }
+                    } else if (e.altKey && e.key >= '1' && e.key <= '9') {
+                        const idx = parseInt(e.key, 10) - 1;
+                        const linksWidget = state.widgets.find(w => w.type === 'links');
+                        if (linksWidget && linksWidget.data.links && linksWidget.data.links[idx]) {
+                            e.preventDefault();
+                            window.open(linksWidget.data.links[idx].url, '_blank');
+                        }
+                    }
+                });
+            }
+
+            function init() {
+                loadState();
+                setTheme(state.theme);
+                setAccentColor(state.accentColor || '#00f0ff');
+                setWidgetShape(state.shape);
+                buildBgPresetUI();
+                renderBackground();
+                applyGrid();
+                renderAllWidgets();
+                bindEvents();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+
+    </script>
+</body>
+
+</html>
+
+    </script>
+</body>
+
+</html>
