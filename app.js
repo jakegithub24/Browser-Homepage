@@ -409,6 +409,45 @@
                     case 'scratchpad':
                         widget.data.text = widget.data.text || '// Quick scratchpad notes...\n- Todo for today\n- Idea for new feature';
                         break;
+                    case 'ai':
+                        widget.data.engine = widget.data.engine || 'chatgpt';
+                        widget.data.prompt = widget.data.prompt || '';
+                        break;
+                    case 'worldclock':
+                        widget.data.cities = widget.data.cities || [
+                            { name: 'New York', tz: 'America/New_York' },
+                            { name: 'London', tz: 'Europe/London' },
+                            { name: 'Tokyo', tz: 'Asia/Tokyo' },
+                            { name: 'Paris', tz: 'Europe/Paris' },
+                        ];
+                        break;
+                    case 'todo':
+                        widget.data.items = widget.data.items || [
+                            { id: 1, text: 'Review pull requests', done: true },
+                            { id: 2, text: 'Design new homepage layout', done: false },
+                            { id: 3, text: 'Update project documentation', done: false },
+                        ];
+                        break;
+                    case 'rss':
+                        widget.data.items = widget.data.items || [
+                            { title: 'Show HN: Interactive Cyber Dashboard', url: 'https://news.ycombinator.com' },
+                            { title: 'Understanding Web Animations in 2026', url: 'https://dev.to' },
+                            { title: 'Awesome Open Source Tools of the Year', url: 'https://github.com' },
+                        ];
+                        break;
+                    case 'ticker':
+                        widget.data.items = widget.data.items || [
+                            { symbol: 'BTC/USD', price: '$94,280', change: '+3.8%' },
+                            { symbol: 'ETH/USD', price: '$3,490', change: '+1.9%' },
+                            { symbol: 'NVDA', price: '$139.50', change: '+4.2%' },
+                            { symbol: 'AAPL', price: '$224.30', change: '+0.7%' },
+                        ];
+                        break;
+                    case 'converter':
+                        widget.data.val = widget.data.val || 100;
+                        widget.data.from = 'USD';
+                        widget.data.to = 'EUR';
+                        break;
                 }
                 return widget;
             }
@@ -990,6 +1029,238 @@
                             count.textContent = `${area.value.length} chars`;
                             saveState();
                         });
+                        break;
+                    }
+
+                    case 'ai': {
+                        const container = document.createElement('div');
+                        container.className = 'ai-container';
+
+                        const chips = document.createElement('div');
+                        chips.className = 'ai-chips';
+                        const templates = [
+                            { label: 'Explain', prompt: 'Explain this concept simply: ' },
+                            { label: 'Summarize', prompt: 'Summarize key points: ' },
+                            { label: 'Debug', prompt: 'Debug code: ' },
+                            { label: 'Refactor', prompt: 'Refactor code: ' },
+                        ];
+                        templates.forEach(t => {
+                            const btn = document.createElement('button');
+                            btn.className = 'ai-chip';
+                            btn.textContent = t.label;
+                            btn.addEventListener('click', () => { input.value = t.prompt; input.focus(); });
+                            chips.appendChild(btn);
+                        });
+
+                        const row = document.createElement('div');
+                        row.className = 'ai-input-row';
+
+                        const select = document.createElement('select');
+                        select.innerHTML = `
+                            <option value="chatgpt">ChatGPT</option>
+                            <option value="claude">Claude</option>
+                            <option value="perplexity">Perplexity</option>
+                            <option value="gemini">Gemini</option>
+                        `;
+                        select.value = data.engine || 'chatgpt';
+                        select.addEventListener('change', () => { data.engine = select.value; saveState(); });
+
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.placeholder = 'Ask AI assistant...';
+                        input.value = data.prompt || '';
+
+                        const send = () => {
+                            const q = input.value.trim();
+                            if (!q) return;
+                            let url = 'https://chatgpt.com/?q=';
+                            if (select.value === 'claude') url = 'https://claude.ai/new?q=';
+                            else if (select.value === 'perplexity') url = 'https://www.perplexity.ai/search?q=';
+                            else if (select.value === 'gemini') url = 'https://gemini.google.com/app?q=';
+                            window.open(url + encodeURIComponent(q), '_blank');
+                        };
+
+                        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+
+                        row.append(select, input);
+                        container.append(chips, row);
+                        body.appendChild(container);
+                        break;
+                    }
+
+                    case 'worldclock': {
+                        const grid = document.createElement('div');
+                        grid.className = 'worldclock-grid';
+                        const updateClocks = () => {
+                            grid.innerHTML = '';
+                            (data.cities || []).forEach(city => {
+                                const card = document.createElement('div');
+                                card.className = 'city-card';
+                                const now = new Date();
+                                let timeStr = '';
+                                try {
+                                    timeStr = now.toLocaleTimeString([], { timeZone: city.tz, hour: '2-digit', minute: '2-digit' });
+                                } catch { timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+                                card.innerHTML = `
+                                    <span class="city-name">${city.name}</span>
+                                    <span class="city-time">${timeStr}</span>
+                                `;
+                                grid.appendChild(card);
+                            });
+                        };
+                        updateClocks();
+                        body.appendChild(grid);
+                        const interval = setInterval(updateClocks, 10000);
+                        if (!window._clockIntervals) window._clockIntervals = {};
+                        window._clockIntervals[widget.id] = interval;
+                        break;
+                    }
+
+                    case 'todo': {
+                        const container = document.createElement('div');
+                        container.className = 'todo-container';
+
+                        const row = document.createElement('div');
+                        row.className = 'todo-input-row';
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.placeholder = 'Add new task...';
+
+                        const addBtn = document.createElement('button');
+                        addBtn.className = 'ai-chip';
+                        addBtn.textContent = '+ Add';
+
+                        const list = document.createElement('div');
+                        list.className = 'todo-list';
+
+                        const renderList = () => {
+                            list.innerHTML = '';
+                            (data.items || []).forEach((item, idx) => {
+                                const div = document.createElement('div');
+                                div.className = `todo-item${item.done ? ' done' : ''}`;
+                                div.innerHTML = `
+                                    <input type="checkbox" ${item.done ? 'checked' : ''}>
+                                    <span style="flex:1;">${item.text}</span>
+                                    <button style="background:none; border:none; color:var(--text-muted); cursor:pointer;"><i class="fas fa-trash"></i></button>
+                                `;
+                                const cb = div.querySelector('input[type="checkbox"]');
+                                cb.addEventListener('change', () => {
+                                    item.done = cb.checked;
+                                    saveState();
+                                    renderList();
+                                });
+                                const del = div.querySelector('button');
+                                del.addEventListener('click', () => {
+                                    data.items.splice(idx, 1);
+                                    saveState();
+                                    renderList();
+                                });
+                                list.appendChild(div);
+                            });
+                        };
+
+                        const addTask = () => {
+                            const txt = input.value.trim();
+                            if (!txt) return;
+                            if (!data.items) data.items = [];
+                            data.items.push({ id: Date.now(), text: txt, done: false });
+                            input.value = '';
+                            saveState();
+                            renderList();
+                        };
+
+                        addBtn.addEventListener('click', addTask);
+                        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') addTask(); });
+
+                        row.append(input, addBtn);
+                        renderList();
+
+                        container.append(row, list);
+                        body.appendChild(container);
+                        break;
+                    }
+
+                    case 'rss': {
+                        const list = document.createElement('div');
+                        list.className = 'rss-list';
+                        (data.items || []).forEach(item => {
+                            const a = document.createElement('a');
+                            a.className = 'rss-item';
+                            a.href = item.url;
+                            a.target = '_blank';
+                            a.rel = 'noopener noreferrer';
+                            a.innerHTML = `<span>${item.title}</span><i class="fas fa-external-link-alt" style="font-size:0.6rem;"></i>`;
+                            list.appendChild(a);
+                        });
+                        body.appendChild(list);
+                        break;
+                    }
+
+                    case 'ticker': {
+                        const container = document.createElement('div');
+                        (data.items || []).forEach(item => {
+                            const row = document.createElement('div');
+                            row.className = 'ticker-row';
+                            row.innerHTML = `
+                                <span class="ticker-symbol">${item.symbol}</span>
+                                <span class="ticker-price">${item.price}</span>
+                                <span style="font-size:0.65rem; color:${item.change.startsWith('+') ? '#00ff88' : '#ff4466'};">${item.change}</span>
+                            `;
+                            container.appendChild(row);
+                        });
+                        body.appendChild(container);
+                        break;
+                    }
+
+                    case 'converter': {
+                        const grid = document.createElement('div');
+                        grid.className = 'converter-grid';
+
+                        const rates = { USD: 1, EUR: 0.92, GBP: 0.78, JPY: 155.4, INR: 83.5, BTC: 0.000011 };
+
+                        const row1 = document.createElement('div');
+                        row1.className = 'converter-row';
+                        const in1 = document.createElement('input');
+                        in1.type = 'number';
+                        in1.value = data.val || 100;
+
+                        const sel1 = document.createElement('select');
+                        Object.keys(rates).forEach(k => sel1.innerHTML += `<option value="${k}">${k}</option>`);
+                        sel1.value = data.from || 'USD';
+
+                        row1.append(in1, sel1);
+
+                        const row2 = document.createElement('div');
+                        row2.className = 'converter-row';
+                        const in2 = document.createElement('input');
+                        in2.type = 'number';
+                        in2.readOnly = true;
+
+                        const sel2 = document.createElement('select');
+                        Object.keys(rates).forEach(k => sel2.innerHTML += `<option value="${k}">${k}</option>`);
+                        sel2.value = data.to || 'EUR';
+
+                        row2.append(in2, sel2);
+
+                        const recalc = () => {
+                            const v = parseFloat(in1.value) || 0;
+                            const r1 = rates[sel1.value] || 1;
+                            const r2 = rates[sel2.value] || 1;
+                            const res = (v / r1) * r2;
+                            in2.value = res < 0.01 ? res.toFixed(6) : res.toFixed(2);
+                            data.val = v;
+                            data.from = sel1.value;
+                            data.to = sel2.value;
+                            saveState();
+                        };
+
+                        in1.addEventListener('input', recalc);
+                        sel1.addEventListener('change', recalc);
+                        sel2.addEventListener('change', recalc);
+                        recalc();
+
+                        grid.append(row1, row2);
+                        body.appendChild(grid);
                         break;
                     }
 
@@ -1776,44 +2047,52 @@
                     }
                 });
 
-                $cmdLauncherBtn.addEventListener('click', openCommandPalette);
+                if ($cmdLauncherBtn) {
+                    $cmdLauncherBtn.addEventListener('click', openCommandPalette);
+                }
 
-                $cmdInput.addEventListener('input', (e) => {
-                    cmdSelectedIndex = 0;
-                    renderCommandPalette(e.target.value);
-                });
+                if ($cmdInput) {
+                    $cmdInput.addEventListener('input', (e) => {
+                        cmdSelectedIndex = 0;
+                        renderCommandPalette(e.target.value);
+                    });
 
-                $cmdInput.addEventListener('keydown', (e) => {
-                    if (e.key === 'ArrowDown') {
-                        e.preventDefault();
-                        cmdSelectedIndex = (cmdSelectedIndex + 1) % Math.max(1, cmdCurrentItems.length);
-                        renderCommandPalette($cmdInput.value);
-                    } else if (e.key === 'ArrowUp') {
-                        e.preventDefault();
-                        cmdSelectedIndex = (cmdSelectedIndex - 1 + cmdCurrentItems.length) % Math.max(1, cmdCurrentItems.length);
-                        renderCommandPalette($cmdInput.value);
-                    } else if (e.key === 'Enter') {
-                        e.preventDefault();
-                        if (cmdCurrentItems[cmdSelectedIndex]) {
-                            cmdCurrentItems[cmdSelectedIndex].action();
-                            closeCommandPalette();
+                    $cmdInput.addEventListener('keydown', (e) => {
+                        if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            cmdSelectedIndex = (cmdSelectedIndex + 1) % Math.max(1, cmdCurrentItems.length);
+                            renderCommandPalette($cmdInput.value);
+                        } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            cmdSelectedIndex = (cmdSelectedIndex - 1 + cmdCurrentItems.length) % Math.max(1, cmdCurrentItems.length);
+                            renderCommandPalette($cmdInput.value);
+                        } else if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (cmdCurrentItems[cmdSelectedIndex]) {
+                                cmdCurrentItems[cmdSelectedIndex].action();
+                                closeCommandPalette();
+                            }
                         }
-                    }
-                });
+                    });
+                }
 
-                $cmdPaletteModal.addEventListener('click', (e) => {
-                    if (e.target === $cmdPaletteModal) closeCommandPalette();
-                });
+                if ($cmdPaletteModal) {
+                    $cmdPaletteModal.addEventListener('click', (e) => {
+                        if (e.target === $cmdPaletteModal) closeCommandPalette();
+                    });
+                }
 
-                $calPrev.addEventListener('click', () => { calDate.setMonth(calDate.getMonth() - 1); renderCalendar(); });
-                $calNext.addEventListener('click', () => { calDate.setMonth(calDate.getMonth() + 1); renderCalendar(); });
-                $calClose.addEventListener('click', closeCalendar);
-                $calendarModal.addEventListener('click', (e) => {
-                    if (e.target === $calendarModal) closeCalendar();
-                });
+                if ($calPrev) $calPrev.addEventListener('click', () => { calDate.setMonth(calDate.getMonth() - 1); renderCalendar(); });
+                if ($calNext) $calNext.addEventListener('click', () => { calDate.setMonth(calDate.getMonth() + 1); renderCalendar(); });
+                if ($calClose) $calClose.addEventListener('click', closeCalendar);
+                if ($calendarModal) {
+                    $calendarModal.addEventListener('click', (e) => {
+                        if (e.target === $calendarModal) closeCalendar();
+                    });
+                }
 
                 document.addEventListener('click', (e) => {
-                    if (!$contextMenu.contains(e.target)) hideContextMenu();
+                    if ($contextMenu && !$contextMenu.contains(e.target)) hideContextMenu();
                 });
 
                 document.addEventListener('contextmenu', (e) => {
@@ -1821,10 +2100,14 @@
                 });
 
                 window.addEventListener('keydown', (e) => {
-                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                    const isCtrlK = (e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K');
+                    if (isCtrlK) {
                         e.preventDefault();
-                        if ($cmdPaletteModal.classList.contains('open')) closeCommandPalette();
-                        else openCommandPalette();
+                        if ($cmdPaletteModal && $cmdPaletteModal.classList.contains('open')) {
+                            closeCommandPalette();
+                        } else {
+                            openCommandPalette();
+                        }
                     } else if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
                         e.preventDefault();
                         openCommandPalette();
@@ -1832,20 +2115,86 @@
                         closeCalendar();
                         closeCommandPalette();
                         hideContextMenu();
-                        if ($editPanel.classList.contains('open')) {
+                        if ($editPanel && $editPanel.classList.contains('open')) {
                             $editPanel.classList.remove('open');
-                            $editToggle.classList.remove('active');
+                            if ($editToggle) $editToggle.classList.remove('active');
                             $editPanel.hidden = true;
                         }
                     } else if (e.altKey && e.key >= '1' && e.key <= '9') {
                         const idx = parseInt(e.key, 10) - 1;
                         const linksWidget = state.widgets.find(w => w.type === 'links');
-                        if (linksWidget && linksWidget.data.links && linksWidget.data.links[idx]) {
+                        if (linksWidget && linksWidget.data && linksWidget.data.links && linksWidget.data.links[idx]) {
                             e.preventDefault();
                             window.open(linksWidget.data.links[idx].url, '_blank');
                         }
                     }
                 });
+            }
+
+            function initBgCanvas() {
+                const canvas = document.getElementById('bg-canvas');
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                let width = canvas.width = window.innerWidth;
+                let height = canvas.height = window.innerHeight;
+
+                const particles = [];
+                const count = Math.min(45, Math.floor((width * height) / 25000));
+
+                for (let i = 0; i < count; i++) {
+                    particles.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        vx: (Math.random() - 0.5) * 0.4,
+                        vy: (Math.random() - 0.5) * 0.4,
+                        r: Math.random() * 1.8 + 0.8,
+                    });
+                }
+
+                window.addEventListener('resize', () => {
+                    width = canvas.width = window.innerWidth;
+                    height = canvas.height = window.innerHeight;
+                });
+
+                function loop() {
+                    ctx.clearRect(0, 0, width, height);
+                    const cyan = getComputedStyle(document.documentElement).getPropertyValue('--neon-cyan').trim() || '#00f0ff';
+
+                    particles.forEach((p, idx) => {
+                        p.x += p.vx;
+                        p.y += p.vy;
+
+                        if (p.x < 0) p.x = width;
+                        if (p.x > width) p.x = 0;
+                        if (p.y < 0) p.y = height;
+                        if (p.y > height) p.y = 0;
+
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                        ctx.fillStyle = cyan;
+                        ctx.globalAlpha = 0.35;
+                        ctx.fill();
+
+                        for (let j = idx + 1; j < particles.length; j++) {
+                            const p2 = particles[j];
+                            const dx = p.x - p2.x;
+                            const dy = p.y - p2.y;
+                            const dist = Math.sqrt(dx * dx + dy * dy);
+                            if (dist < 110) {
+                                ctx.beginPath();
+                                ctx.moveTo(p.x, p.y);
+                                ctx.lineTo(p2.x, p2.y);
+                                ctx.strokeStyle = cyan;
+                                ctx.globalAlpha = (1 - dist / 110) * 0.15;
+                                ctx.lineWidth = 0.8;
+                                ctx.stroke();
+                            }
+                        }
+                    });
+
+                    requestAnimationFrame(loop);
+                }
+                loop();
             }
 
             async function init() {
@@ -1855,6 +2204,7 @@
                 setWidgetShape(state.shape);
                 buildBgPresetUI();
                 renderBackground();
+                initBgCanvas();
                 applyGrid();
                 renderAllWidgets();
                 bindEvents();

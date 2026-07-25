@@ -19,8 +19,9 @@
 </head>
 
 <body>
-    <!-- Background Container -->
+    <!-- Background Container & Interactive Matrix Canvas -->
     <div id="bg-container" class="bg-container"></div>
+    <canvas id="bg-canvas" class="bg-canvas"></canvas>
     <div id="bg-overlay" class="bg-overlay"></div>
 
     <!-- Main Grid Dashboard -->
@@ -127,6 +128,12 @@
                 <button data-type="ambient"><i class="fas fa-headphones"></i> Ambient</button>
                 <button data-type="news"><i class="fas fa-newspaper"></i> News</button>
                 <button data-type="crypto"><i class="fas fa-coins"></i> Crypto</button>
+                <button data-type="ai"><i class="fas fa-robot"></i> AI Prompt</button>
+                <button data-type="worldclock"><i class="fas fa-globe-americas"></i> World Clock</button>
+                <button data-type="todo"><i class="fas fa-tasks"></i> Task Todo</button>
+                <button data-type="rss"><i class="fas fa-rss"></i> RSS Feeds</button>
+                <button data-type="ticker"><i class="fas fa-chart-bar"></i> Market Ticker</button>
+                <button data-type="converter"><i class="fas fa-exchange-alt"></i> Converter</button>
             </div>
         </div>
 
@@ -153,10 +160,16 @@
         </div>
     </div>
 
-    <!-- Edit Toggle Button -->
-    <button id="edit-toggle" aria-label="Toggle edit panel" title="Edit mode">
-        <i class="fas fa-pen-fancy"></i>
-    </button>
+    <!-- Floating Action Controls (Quick Access & Settings) -->
+    <div id="floating-controls" class="floating-controls">
+        <button id="cmd-launcher-btn" aria-label="Open Command Palette" title="Command Palette (Ctrl + K)">
+            <i class="fas fa-terminal"></i>
+            <kbd>Ctrl K</kbd>
+        </button>
+        <button id="edit-toggle" aria-label="Toggle edit panel" title="Edit mode">
+            <i class="fas fa-pen-fancy"></i>
+        </button>
+    </div>
 
     <script src="app.js" defer></script>
 </body>

@@ -33,14 +33,19 @@ BrowserHomePage/
 - **Math Evaluator**: Type calculations directly into the search bar or command palette (e.g. `128 * 45 / 2`) to get instant answers.
 - **Search Engines & Bangs**: Switch search providers on the fly or use prefix bangs like `!g` (Google), `!yt` (YouTube), `!gh` (GitHub), `!ai` (ChatGPT), and more.
 
-### 🧩 Modular Configuration & Assets
-- **`conf.json`**: Controls global settings (theme, accent color, card shape, active background, widget grid positions, and widget data).
-- **`bookmarks.json`**: Manages all bookmark links and categories cleanly in an external file.
-- **`wallpaper/` Directory**: Local SVG/image wallpapers stored in the workspace for offline usability.
+### 🧩 Modular Widgets & Interactive Canvas
+- **Interactive Particle Matrix Background**: Dynamic cyber particle canvas in `bhomepage.html` that reacts to mouse movement and matches your chosen accent color.
+- **AI Prompt Assistant Widget**: Instant prompt templates ("Explain", "Summarize", "Debug", "Refactor") launching queries directly into ChatGPT, Claude, Perplexity, or Gemini.
+- **World Clock Widget**: Real-time timezone clocks for New York, London, Tokyo, Paris, and UTC.
+- **Task Todo Manager Widget**: Organized task checklist with completion progress tracking.
+- **RSS & Tech News Reader**: Multi-feed headline aggregator for HackerNews, Dev.to, and GitHub.
+- **Market Ticker Widget**: Live crypto & stock price tracker with color-coded gain/loss indicators.
+- **Unit & Currency Converter**: Instant converter for USD, EUR, GBP, JPY, INR, BTC, and units.
+- **Clock, Date, Weather, Notes, Pomodoro, Habits, Calc, Ambient Sounds, Stats, & Scratchpad Widgets**.
 
 ### 🎨 Themes & Design Customization
-- **Theme Switching**: Toggle between Dark Mode and Light Mode.
-- **Neon Accent Color Picker**: Personalize your interface accent colors.
+- **Theme Switching**: Toggle between Dark Mode and Light Mode with high-contrast typography (`Outfit`, `Inter`, `Space Mono`).
+- **Neon Accent Color Picker & Quick Presets**: Pick custom hex colors or click 1-click preset dots (Cyan `#00f0ff`, Magenta `#ff00e5`, Green `#00ff88`, Amber `#ffaa00`, Purple `#7000ff`).
 - **Card Shape Styles**: Choose between standard rounded, sharp, or pill-shaped widget cards.
 - **Background Presets & Blur**: Choose from local wallpapers in `wallpaper/` or set a custom background URL.
 

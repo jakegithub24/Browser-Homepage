@@ -1086,6 +1086,240 @@
             margin-top: 2px;
         }
 
+        /* ===== Interactive Canvas ===== */
+        .bg-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* ===== AI Prompt Assistant Widget ===== */
+        .widget-ai .ai-container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            height: 100%;
+        }
+
+        .widget-ai .ai-chips {
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+        }
+
+        .widget-ai .ai-chip {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            padding: 4px 8px;
+            font-size: 0.62rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+
+        .widget-ai .ai-chip:hover {
+            background: var(--neon-cyan-dim);
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+        }
+
+        .widget-ai .ai-input-row {
+            display: flex;
+            gap: 6px;
+        }
+
+        .widget-ai .ai-input-row input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            padding: 6px 10px;
+            color: var(--text-primary);
+            font-size: 0.75rem;
+            outline: none;
+        }
+
+        .widget-ai .ai-input-row select {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            padding: 4px 8px;
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            outline: none;
+        }
+
+        /* ===== World Clock Widget ===== */
+        .widget-worldclock .worldclock-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            height: 100%;
+        }
+
+        .widget-worldclock .city-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            padding: 6px 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .widget-worldclock .city-name {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .widget-worldclock .city-time {
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            color: var(--neon-cyan);
+            font-weight: 700;
+        }
+
+        /* ===== Task Todo Widget ===== */
+        .widget-todo .todo-container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            height: 100%;
+        }
+
+        .widget-todo .todo-input-row {
+            display: flex;
+            gap: 4px;
+        }
+
+        .widget-todo .todo-input-row input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            padding: 5px 8px;
+            font-size: 0.72rem;
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        .widget-todo .todo-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow-y: auto;
+            max-height: 140px;
+        }
+
+        .widget-todo .todo-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-glass);
+            border-radius: 6px;
+            padding: 4px 6px;
+            font-size: 0.72rem;
+            color: var(--text-primary);
+        }
+
+        .widget-todo .todo-item.done {
+            opacity: 0.5;
+            text-decoration: line-through;
+        }
+
+        /* ===== RSS Feeds Widget ===== */
+        .widget-rss .rss-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            overflow-y: auto;
+            max-height: 160px;
+        }
+
+        .widget-rss .rss-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 6px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 6px;
+            border: 1px solid var(--border-glass);
+            font-size: 0.7rem;
+            color: var(--text-primary);
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .widget-rss .rss-item:hover {
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+        }
+
+        /* ===== Market Ticker Widget ===== */
+        .widget-ticker .ticker-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 8px;
+            margin-bottom: 4px;
+            border: 1px solid var(--border-glass);
+        }
+
+        .widget-ticker .ticker-symbol {
+            font-weight: 700;
+            font-size: 0.75rem;
+        }
+
+        .widget-ticker .ticker-price {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--neon-cyan);
+        }
+
+        /* ===== Unit Converter Widget ===== */
+        .widget-converter .converter-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .widget-converter .converter-row {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .widget-converter input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            padding: 5px 8px;
+            color: var(--text-primary);
+            font-size: 0.75rem;
+            outline: none;
+        }
+
+        .widget-converter select {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            padding: 5px 8px;
+            color: var(--text-secondary);
+            font-size: 0.72rem;
+            outline: none;
+        }
+
         /* ===== Command Palette Modal ===== */
         .cmd-palette-modal {
             position: fixed;
@@ -1270,51 +1504,97 @@
             color: var(--text-primary);
         }
 
-        /* ===== Edit UI ===== */
-        #edit-toggle {
+        /* ===== Floating Controls & Quick Access UI ===== */
+        .floating-controls {
             position: fixed;
             bottom: 28px;
             right: 28px;
             z-index: 1000;
-            width: 52px;
-            height: 52px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        #cmd-launcher-btn {
+            background: var(--bg-glass);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--border-glass);
+            border-radius: 30px;
+            padding: 10px 18px;
+            height: 48px;
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 10px 32px var(--shadow-color);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border-color: var(--neon-cyan-dim);
+        }
+
+        #cmd-launcher-btn:hover {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 24px var(--neon-cyan-dim);
+            transform: translateY(-2px);
+        }
+
+        #cmd-launcher-btn i {
+            color: var(--neon-cyan);
+        }
+
+        #cmd-launcher-btn kbd {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border-glass);
+            border-radius: 6px;
+            padding: 2px 6px;
+            color: var(--text-muted);
+        }
+
+        #edit-toggle {
+            width: 48px;
+            height: 48px;
             border-radius: 50%;
             background: var(--bg-glass);
             backdrop-filter: blur(24px);
             -webkit-backdrop-filter: blur(24px);
             border: 1px solid var(--border-glass);
-            box-shadow: 0 8px 32px var(--shadow-color);
+            box-shadow: 0 10px 32px var(--shadow-color);
             color: var(--text-primary);
-            font-size: 1.3rem;
+            font-size: 1.2rem;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
             transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
             border-color: var(--neon-cyan-dim);
+            flex-shrink: 0;
         }
 
         #edit-toggle:hover {
             transform: scale(1.12) rotate(90deg);
-            box-shadow: 0 0 40px var(--neon-cyan-dim);
+            box-shadow: 0 0 30px var(--neon-cyan-dim);
             border-color: var(--neon-cyan);
         }
 
         #edit-toggle.active {
             transform: rotate(45deg);
             border-color: var(--neon-magenta);
-            box-shadow: 0 0 40px var(--neon-magenta-dim);
+            box-shadow: 0 0 30px var(--neon-magenta-dim);
         }
 
         /* ===== Dashboard Settings Panel ===== */
         #edit-panel {
             position: fixed;
-            bottom: 95px;
+            bottom: 90px;
             right: 28px;
-            z-index: 999;
-            width: 320px;
-            max-width: 90vw;
-            max-height: 75vh;
+            z-index: 1001;
+            width: 330px;
+            max-width: calc(100vw - 40px);
+            max-height: calc(100vh - 120px);
             background: var(--bg-glass);
             backdrop-filter: blur(36px);
             -webkit-backdrop-filter: blur(36px);
@@ -1985,21 +2265,32 @@
                 --grid-padding: 12px;
             }
 
-            #edit-panel {
-                right: 12px;
-                left: 12px;
-                bottom: 80px;
-                min-width: unset;
-                max-width: unset;
-                padding: 16px 18px;
+            .floating-controls {
+                bottom: 16px;
+                right: 16px;
+                gap: 8px;
+            }
+
+            #cmd-launcher-btn {
+                height: 42px;
+                padding: 6px 12px;
+                font-size: 0.78rem;
             }
 
             #edit-toggle {
-                bottom: 18px;
-                right: 18px;
-                width: 44px;
-                height: 44px;
-                font-size: 1.1rem;
+                width: 42px;
+                height: 42px;
+                font-size: 1rem;
+            }
+
+            #edit-panel {
+                right: 12px;
+                left: 12px;
+                bottom: 70px;
+                width: auto;
+                max-width: unset;
+                max-height: calc(100vh - 90px);
+                padding: 16px;
             }
 
             .widget {
@@ -2027,7 +2318,8 @@
                 height: 28px;
             }
 
-            .bg-preview-grid {
+            .bg-preview-grid,
+            .bg-presets-grid {
                 grid-template-columns: repeat(3, 1fr);
             }
 
@@ -2047,20 +2339,36 @@
                 --grid-padding: 8px;
             }
 
-            #edit-panel {
-                padding: 12px 14px;
-                bottom: 70px;
-                right: 6px;
-                left: 6px;
+            .floating-controls {
+                bottom: 12px;
+                right: 12px;
+                gap: 6px;
+            }
+
+            #cmd-launcher-btn {
+                height: 38px;
+                padding: 4px 10px;
+                font-size: 0.72rem;
+            }
+
+            #cmd-launcher-btn kbd {
+                display: none;
             }
 
             #edit-toggle {
-                bottom: 14px;
-                right: 14px;
                 width: 38px;
                 height: 38px;
                 font-size: 0.9rem;
             }
+
+            #edit-panel {
+                padding: 12px 14px;
+                bottom: 60px;
+                right: 6px;
+                left: 6px;
+                max-height: calc(100vh - 75px);
+            }
+        }
 
             .widget {
                 padding: 8px 10px;
