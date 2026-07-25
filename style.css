@@ -194,8 +194,8 @@
 
         .widget:hover {
             transform: scale(1.02);
-            box-shadow: 0 12px 40px var(--shadow-color), 0 0 20px var(--neon-cyan-dim);
-            border-color: rgba(0, 240, 255, 0.20);
+            box-shadow: 0 12px 40px var(--shadow-color), 0 0 24px var(--neon-cyan-dim);
+            border-color: var(--neon-cyan);
             z-index: 10;
         }
 
@@ -332,14 +332,31 @@
         /* ===== Widget Types ===== */
 
         /* Clock */
+        .widget-clock .clock-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            gap: 2px;
+            text-align: center;
+        }
+
         .widget-clock .clock-digital {
             font-family: var(--font-mono);
-            font-size: 2.6rem;
+            font-size: calc(3.2rem * var(--w-scale, 1));
             font-weight: 700;
             letter-spacing: 0.04em;
             color: var(--neon-cyan);
-            text-shadow: 0 0 20px var(--neon-cyan-dim);
+            text-shadow: 0 0 24px var(--neon-cyan-dim);
             line-height: 1.1;
+        }
+
+        .widget-clock .clock-subdate {
+            font-size: calc(0.8rem * var(--w-scale, 1));
+            color: var(--text-secondary);
+            font-weight: 500;
+            letter-spacing: 0.03em;
         }
 
         .widget-clock .clock-analog {
@@ -394,7 +411,7 @@
 
         /* Date */
         .widget-date .date-display {
-            font-size: 1.2rem;
+            font-size: calc(1.2rem * var(--w-scale, 1));
             font-weight: 500;
             color: var(--text-secondary);
         }
@@ -405,7 +422,7 @@
 
         .widget-date .date-display .date-num {
             font-weight: 700;
-            font-size: 2rem;
+            font-size: calc(2rem * var(--w-scale, 1));
             color: var(--text-primary);
         }
 
@@ -427,20 +444,20 @@
         /* Links */
         .widget-links .links-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-            gap: 8px;
+            grid-template-columns: repeat(auto-fill, minmax(calc(58px * var(--w-scale, 1)), 1fr));
+            gap: 10px;
         }
 
         .widget-links .link-item {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 2px;
+            gap: 4px;
             text-decoration: none;
             color: var(--text-secondary);
-            font-size: 0.7rem;
-            padding: 4px 2px;
-            border-radius: 8px;
+            font-size: calc(0.75rem * var(--w-scale, 1));
+            padding: 6px 4px;
+            border-radius: 10px;
             transition: all 0.2s ease;
             position: relative;
             cursor: pointer;
@@ -451,26 +468,26 @@
         .widget-links .link-item:hover {
             background: rgba(255, 255, 255, 0.06);
             border-color: var(--neon-cyan-dim);
-            transform: scale(1.05);
+            transform: scale(1.06);
             color: var(--text-primary);
         }
 
         .widget-links .link-item img {
-            width: 36px;
-            height: 36px;
-            border-radius: 8px;
+            width: calc(48px * var(--w-scale, 1));
+            height: calc(48px * var(--w-scale, 1));
+            border-radius: 10px;
             object-fit: contain;
-            background: rgba(255, 255, 255, 0.04);
-            padding: 2px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px;
         }
 
         .widget-links .link-item .link-label {
-            max-width: 52px;
+            max-width: calc(64px * var(--w-scale, 1));
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-            font-size: 0.7rem;
-            opacity: 0.8;
+            font-size: calc(0.75rem * var(--w-scale, 1));
+            opacity: 0.9;
         }
 
         .widget-links .link-item .link-shortcut {
@@ -713,23 +730,23 @@
         }
 
         .widget-weather .weather-icon {
-            font-size: 2.8rem;
+            font-size: calc(2.8rem * var(--w-scale, 1));
             color: var(--neon-cyan);
             margin-bottom: 4px;
         }
 
         .widget-weather .weather-temp {
-            font-size: 2.2rem;
+            font-size: calc(2.2rem * var(--w-scale, 1));
             font-weight: 700;
         }
 
         .widget-weather .weather-condition {
-            font-size: 1rem;
+            font-size: calc(1rem * var(--w-scale, 1));
             color: var(--text-secondary);
         }
 
         .widget-weather .weather-city {
-            font-size: 0.9rem;
+            font-size: calc(0.9rem * var(--w-scale, 1));
             color: var(--text-muted);
         }
 
@@ -747,18 +764,18 @@
         .widget-quote .quote-icon {
             color: var(--neon-cyan);
             opacity: 0.5;
-            font-size: 1.8rem;
+            font-size: calc(1.8rem * var(--w-scale, 1));
         }
 
         .widget-quote .quote-text {
-            font-size: 1.2rem;
+            font-size: calc(1.2rem * var(--w-scale, 1));
             font-weight: 500;
             margin: 4px 0;
             line-height: 1.4;
         }
 
         .widget-quote .quote-author {
-            font-size: 0.9rem;
+            font-size: calc(0.9rem * var(--w-scale, 1));
             color: var(--text-muted);
         }
 
@@ -776,7 +793,7 @@
 
         .widget-pomodoro .pomo-timer {
             font-family: var(--font-mono);
-            font-size: 2rem;
+            font-size: calc(2rem * var(--w-scale, 1));
             font-weight: 700;
             color: var(--neon-cyan);
             text-shadow: 0 0 15px var(--neon-cyan-dim);
@@ -1318,6 +1335,149 @@
             color: var(--text-secondary);
             font-size: 0.72rem;
             outline: none;
+        }
+
+        /* ===== Modal Backdrop ===== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 4000;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        /* ===== Widget Config Modal ===== */
+        .widget-config-card {
+            width: 90%;
+            max-width: 520px;
+            max-height: 85vh;
+            background: var(--bg-glass);
+            backdrop-filter: blur(36px);
+            -webkit-backdrop-filter: blur(36px);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            box-shadow: 0 32px 90px var(--shadow-color), 0 0 30px var(--neon-cyan-dim);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            color: var(--text-primary);
+        }
+
+        .widget-config-card .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-glass);
+        }
+
+        .widget-config-card .modal-header h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-primary);
+        }
+
+        .widget-config-card .modal-header h3 i {
+            color: var(--neon-cyan);
+        }
+
+        .widget-config-card .modal-body {
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-height: 60vh;
+        }
+
+        .widget-config-card .modal-footer {
+            padding: 14px 20px;
+            border-top: 1px solid var(--border-glass);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .cfg-section {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .cfg-section label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .cfg-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .cfg-input,
+        .cfg-select {
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: var(--text-primary);
+            font-size: 0.8rem;
+            outline: none;
+            width: 100%;
+        }
+
+        .cfg-input:focus,
+        .cfg-select:focus {
+            border-color: var(--neon-cyan);
+        }
+
+        .btn-primary {
+            background: var(--neon-cyan);
+            border: none;
+            border-radius: 10px;
+            padding: 8px 16px;
+            color: #000;
+            font-weight: 600;
+            font-size: 0.78rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 0 16px var(--neon-cyan-dim);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glass);
+            border-radius: 10px;
+            padding: 8px 16px;
+            color: var(--text-secondary);
+            font-size: 0.78rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
         }
 
         /* ===== Command Palette Modal ===== */
@@ -2300,7 +2460,7 @@
             }
 
             .widget-clock .clock-digital {
-                font-size: 1.8rem;
+                font-size: calc(2.2rem * var(--w-scale, 1));
             }
 
             .widget-clock .clock-analog {
@@ -2309,13 +2469,13 @@
             }
 
             .widget-links .links-grid {
-                grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+                grid-template-columns: repeat(auto-fill, minmax(calc(44px * var(--w-scale, 1)), 1fr));
                 gap: 4px;
             }
 
             .widget-links .link-item img {
-                width: 28px;
-                height: 28px;
+                width: calc(36px * var(--w-scale, 1));
+                height: calc(36px * var(--w-scale, 1));
             }
 
             .bg-preview-grid,
@@ -2377,7 +2537,7 @@
             }
 
             .widget-clock .clock-digital {
-                font-size: 1.2rem;
+                font-size: calc(1.6rem * var(--w-scale, 1));
             }
 
             .widget-clock .clock-analog {

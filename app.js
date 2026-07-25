@@ -116,6 +116,14 @@
                 } catch { return ''; }
             }
             function clamp(n, min, max) { return Math.max(min, Math.min(n, max)); }
+            function hexToRgb(hex) {
+                if (!hex) return null;
+                let c = hex.replace('#', '');
+                if (c.length === 3) c = c.split('').map(x => x + x).join('');
+                const num = parseInt(c, 16);
+                if (isNaN(num)) return null;
+                return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+            }
 
             function playAudioChime() {
                 try {
@@ -339,7 +347,13 @@
                 const row = opts.row ?? 0;
                 const w = opts.w || 1;
                 const h = opts.h || 1;
-                const widget = { id, type, shape, col, row, w, h, data: opts.data || {} };
+                const widget = {
+                    id, type, shape, col, row, w, h,
+                    fontSize: opts.fontSize || null,
+                    customTitle: opts.customTitle || null,
+                    shapeOverride: opts.shapeOverride || null,
+                    data: opts.data || {}
+                };
 
                 switch (type) {
                     case 'clock':
@@ -460,18 +474,20 @@
                 if (existing) existing.remove();
                 clampWidget(widget);
 
+                const shapeClass = widget.shapeOverride || widget.shape || 'rounded';
                 const div = document.createElement('div');
-                div.className = `widget widget-${widget.type} shape-${widget.shape}`;
+                div.className = `widget widget-${widget.type} shape-${shapeClass}`;
                 div.dataset.id = widget.id;
                 div.setAttribute('role', 'gridcell');
                 div.setAttribute('aria-label', `${widget.type} widget`);
 
                 updateWidgetPosition(widget, div);
 
+                const titleText = widget.customTitle || widget.type;
                 const header = document.createElement('div');
                 header.className = 'widget-header';
                 header.innerHTML = `
-                    <span class="drag-handle"><i class="fas fa-grip-vertical"></i> ${widget.type}</span>
+                    <span class="drag-handle"><i class="fas fa-grip-vertical"></i> ${titleText}</span>
                     <span class="widget-controls">
                         <button class="btn-edit-widget" aria-label="Edit"><i class="fas fa-pen"></i></button>
                         <button class="btn-delete-widget" aria-label="Delete"><i class="fas fa-times"></i></button>
@@ -479,8 +495,14 @@
                 `;
                 div.appendChild(header);
 
+                const scaleMap = { small: 0.75, normal: 1.0, large: 1.3, huge: 1.65 };
+                const scaleVal = scaleMap[widget.fontSize] || 1.0;
+                div.style.setProperty('--w-scale', scaleVal);
+                div.style.fontSize = (0.9 * scaleVal) + 'rem';
+
                 const body = document.createElement('div');
                 body.className = 'widget-body';
+                body.style.fontSize = 'inherit';
                 div.appendChild(body);
 
                 const resize = document.createElement('div');
@@ -534,18 +556,51 @@
                     case 'clock': {
                         const mode = data.mode || 'digital';
                         if (mode === 'digital') {
-                            const span = document.createElement('span');
-                            span.className = 'clock-digital';
-                            span.id = `clock-${widget.id}`;
-                            span.textContent = formatTime(new Date());
-                            body.appendChild(span);
+                            const container = document.createElement('div');
+                            container.className = 'clock-container';
+                            container.style.cursor = 'pointer';
+                            container.title = 'Click to toggle 12h / 24h format';
+
+                            const timeSpan = document.createElement('div');
+                            timeSpan.className = 'clock-digital';
+                            timeSpan.id = `clock-${widget.id}`;
+                            timeSpan.style.fontSize = `calc(3rem * var(--w-scale, 1))`;
+
+                            const dateSpan = document.createElement('div');
+                            dateSpan.className = 'clock-subdate';
+
+                            const updateDigital = () => {
+                                const now = new Date();
+                                const is12h = (data.formatMode || '12h') === '12h';
+                                timeSpan.textContent = now.toLocaleTimeString('en-US', {
+                                    hour12: is12h,
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    second: '2-digit'
+                                });
+                                dateSpan.textContent = now.toLocaleDateString('en-US', {
+                                    weekday: 'short',
+                                    month: 'short',
+                                    day: 'numeric'
+                                });
+                            };
+
+                            updateDigital();
+                            container.appendChild(timeSpan);
+                            if (data.showDate !== false) {
+                                container.appendChild(dateSpan);
+                            }
+                            body.appendChild(container);
+
+                            container.addEventListener('click', () => {
+                                data.formatMode = data.formatMode === '24h' ? '12h' : '24h';
+                                updateDigital();
+                                saveState();
+                            });
 
                             if (!window._clockIntervals) window._clockIntervals = {};
                             clearInterval(window._clockIntervals[widget.id]);
-                            window._clockIntervals[widget.id] = setInterval(() => {
-                                const el = document.getElementById(`clock-${widget.id}`);
-                                if (el) el.textContent = formatTime(new Date());
-                            }, 1000);
+                            window._clockIntervals[widget.id] = setInterval(updateDigital, 1000);
                         } else {
                             const container = document.createElement('div');
                             container.className = 'clock-analog';
@@ -616,6 +671,7 @@
                     case 'links': {
                         const grid = document.createElement('div');
                         grid.className = 'links-grid';
+                        grid.style.gridTemplateColumns = `repeat(auto-fill, minmax(calc(54px * var(--w-scale, 1)), 1fr))`;
                         (data.links || []).forEach((link, idx) => {
                             const a = document.createElement('a');
                             a.className = 'link-item';
@@ -628,10 +684,14 @@
                             img.src = link.icon || getFavicon(link.url);
                             img.alt = link.label;
                             img.loading = 'lazy';
+                            img.style.width = `calc(44px * var(--w-scale, 1))`;
+                            img.style.height = `calc(44px * var(--w-scale, 1))`;
 
                             const label = document.createElement('span');
                             label.className = 'link-label';
                             label.textContent = link.label;
+                            label.style.fontSize = `calc(0.75rem * var(--w-scale, 1))`;
+                            label.style.maxWidth = `calc(64px * var(--w-scale, 1))`;
 
                             a.append(img, label);
                             if (idx < 9) {
@@ -1382,36 +1442,378 @@
             }
 
             function quickEditWidget(id) {
+                openWidgetConfigModal(id);
+            }
+
+            function openWidgetConfigModal(id) {
                 const widget = getWidgetData(id);
                 if (!widget) return;
 
+                const $modal = document.getElementById('widget-config-modal');
+                const $body = document.getElementById('widget-config-body');
+                const $close = document.getElementById('widget-config-close');
+                const $cancel = document.getElementById('widget-config-cancel');
+                const $save = document.getElementById('widget-config-save');
+
+                if (!$modal || !$body) return;
+
+                let html = `
+                    <div class="cfg-section">
+                        <label>Widget Header Title</label>
+                        <input type="text" id="cfg-title" class="cfg-input" value="${widget.customTitle || widget.type.toUpperCase()}" placeholder="Custom widget title...">
+                    </div>
+                    <div class="cfg-row">
+                        <div class="cfg-section" style="flex:1;">
+                            <label>Font Size</label>
+                            <select id="cfg-fontsize" class="cfg-select">
+                                <option value="small" ${widget.fontSize === 'small' ? 'selected' : ''}>Small (0.72rem)</option>
+                                <option value="normal" ${!widget.fontSize || widget.fontSize === 'normal' ? 'selected' : ''}>Normal (0.9rem)</option>
+                                <option value="large" ${widget.fontSize === 'large' ? 'selected' : ''}>Large (1.15rem)</option>
+                                <option value="huge" ${widget.fontSize === 'huge' ? 'selected' : ''}>Huge (1.45rem)</option>
+                            </select>
+                        </div>
+                        <div class="cfg-section" style="flex:1;">
+                            <label>Shape Override</label>
+                            <select id="cfg-shape" class="cfg-select">
+                                <option value="" ${!widget.shapeOverride ? 'selected' : ''}>Global (${state.shape})</option>
+                                <option value="rounded" ${widget.shapeOverride === 'rounded' ? 'selected' : ''}>Rounded</option>
+                                <option value="sharp" ${widget.shapeOverride === 'sharp' ? 'selected' : ''}>Sharp</option>
+                                <option value="pill" ${widget.shapeOverride === 'pill' ? 'selected' : ''}>Pill</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+
                 if (widget.type === 'links') {
-                    const json = prompt('Edit links (JSON array of {label, url}):', JSON.stringify(widget.data.links || [], null, 2));
-                    if (json) {
-                        try {
-                            const parsed = JSON.parse(json);
-                            if (Array.isArray(parsed)) {
-                                widget.data.links = parsed;
-                                saveState();
-                                reRenderWidget(id);
-                            }
-                        } catch { }
-                    }
+                    html += `
+                        <div class="cfg-section">
+                            <label>Bookmarks (Label & URL)</label>
+                            <div id="cfg-items-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+                            <button type="button" id="cfg-add-item" class="btn-secondary" style="margin-top:6px;"><i class="fas fa-plus"></i> Add Bookmark</button>
+                        </div>
+                    `;
                 } else if (widget.type === 'clock') {
-                    widget.data.mode = widget.data.mode === 'digital' ? 'analog' : 'digital';
+                    html += `
+                        <div class="cfg-row">
+                            <div class="cfg-section" style="flex:1;">
+                                <label>Clock View Mode</label>
+                                <select id="cfg-clock-mode" class="cfg-select">
+                                    <option value="digital" ${widget.data.mode === 'digital' ? 'selected' : ''}>Digital</option>
+                                    <option value="analog" ${widget.data.mode === 'analog' ? 'selected' : ''}>Analog</option>
+                                </select>
+                            </div>
+                            <div class="cfg-section" style="flex:1;">
+                                <label>Time Format</label>
+                                <select id="cfg-clock-format" class="cfg-select">
+                                    <option value="12h" ${widget.data.formatMode === '12h' ? 'selected' : ''}>12-Hour (AM/PM)</option>
+                                    <option value="24h" ${widget.data.formatMode === '24h' ? 'selected' : ''}>24-Hour</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="cfg-section">
+                            <label>Date Subtitle</label>
+                            <select id="cfg-clock-showdate" class="cfg-select">
+                                <option value="true" ${widget.data.showDate !== false ? 'selected' : ''}>Show Date Subtitle</option>
+                                <option value="false" ${widget.data.showDate === false ? 'selected' : ''}>Hide Date Subtitle</option>
+                            </select>
+                        </div>
+                    `;
+                } else if (widget.type === 'search') {
+                    html += `
+                        <div class="cfg-section">
+                            <label>Default Search Engine</label>
+                            <select id="cfg-search-engine" class="cfg-select">
+                                <option value="google" ${widget.data.engine === 'google' ? 'selected' : ''}>Google</option>
+                                <option value="duckduckgo" ${widget.data.engine === 'duckduckgo' ? 'selected' : ''}>DuckDuckGo</option>
+                                <option value="bing" ${widget.data.engine === 'bing' ? 'selected' : ''}>Bing</option>
+                                <option value="wikipedia" ${widget.data.engine === 'wikipedia' ? 'selected' : ''}>Wikipedia</option>
+                                <option value="github" ${widget.data.engine === 'github' ? 'selected' : ''}>GitHub</option>
+                                <option value="youtube" ${widget.data.engine === 'youtube' ? 'selected' : ''}>YouTube</option>
+                                <option value="chatgpt" ${widget.data.engine === 'chatgpt' ? 'selected' : ''}>ChatGPT</option>
+                            </select>
+                        </div>
+                    `;
+                } else if (widget.type === 'notes' || widget.type === 'scratchpad') {
+                    html += `
+                        <div class="cfg-section">
+                            <label>Note Content</label>
+                            <textarea id="cfg-text" class="cfg-input" style="height:110px; font-family:var(--font-mono);">${widget.data.text || ''}</textarea>
+                        </div>
+                    `;
+                } else if (widget.type === 'quote') {
+                    html += `
+                        <div class="cfg-section">
+                            <label>Quote Text</label>
+                            <input type="text" id="cfg-quote-text" class="cfg-input" value="${widget.data.text || ''}">
+                        </div>
+                        <div class="cfg-section">
+                            <label>Quote Author</label>
+                            <input type="text" id="cfg-quote-author" class="cfg-input" value="${widget.data.author || ''}">
+                        </div>
+                    `;
+                } else if (widget.type === 'weather') {
+                    html += `
+                        <div class="cfg-row">
+                            <div class="cfg-section" style="flex:1;">
+                                <label>City Name</label>
+                                <input type="text" id="cfg-weather-city" class="cfg-input" value="${widget.data.city || 'San Francisco'}">
+                            </div>
+                            <div class="cfg-section" style="width:100px;">
+                                <label>Temp</label>
+                                <input type="text" id="cfg-weather-temp" class="cfg-input" value="${widget.data.temp || '24°C'}">
+                            </div>
+                        </div>
+                        <div class="cfg-section">
+                            <label>Condition</label>
+                            <select id="cfg-weather-cond" class="cfg-select">
+                                <option value="Sunny" ${widget.data.condition === 'Sunny' ? 'selected' : ''}>Sunny ☀️</option>
+                                <option value="Cloudy" ${widget.data.condition === 'Cloudy' ? 'selected' : ''}>Cloudy ☁️</option>
+                                <option value="Rainy" ${widget.data.condition === 'Rainy' ? 'selected' : ''}>Rainy 🌧️</option>
+                                <option value="Stormy" ${widget.data.condition === 'Stormy' ? 'selected' : ''}>Stormy ⚡</option>
+                                <option value="Snowy" ${widget.data.condition === 'Snowy' ? 'selected' : ''}>Snowy ❄️</option>
+                            </select>
+                        </div>
+                    `;
+                } else if (widget.type === 'pomodoro') {
+                    html += `
+                        <div class="cfg-row">
+                            <div class="cfg-section" style="flex:1;">
+                                <label>Work Time (mins)</label>
+                                <input type="number" id="cfg-pomo-work" class="cfg-input" value="${widget.data.workTime || 25}">
+                            </div>
+                            <div class="cfg-section" style="flex:1;">
+                                <label>Break Time (mins)</label>
+                                <input type="number" id="cfg-pomo-break" class="cfg-input" value="${widget.data.breakTime || 5}">
+                            </div>
+                        </div>
+                    `;
+                } else if (widget.type === 'ai') {
+                    html += `
+                        <div class="cfg-section">
+                            <label>Default AI Provider</label>
+                            <select id="cfg-ai-engine" class="cfg-select">
+                                <option value="chatgpt" ${widget.data.engine === 'chatgpt' ? 'selected' : ''}>ChatGPT</option>
+                                <option value="claude" ${widget.data.engine === 'claude' ? 'selected' : ''}>Claude</option>
+                                <option value="perplexity" ${widget.data.engine === 'perplexity' ? 'selected' : ''}>Perplexity</option>
+                                <option value="gemini" ${widget.data.engine === 'gemini' ? 'selected' : ''}>Gemini</option>
+                            </select>
+                        </div>
+                    `;
+                } else if (widget.type === 'todo') {
+                    html += `
+                        <div class="cfg-section">
+                            <label>Task Todo Items</label>
+                            <div id="cfg-items-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+                            <button type="button" id="cfg-add-item" class="btn-secondary" style="margin-top:6px;"><i class="fas fa-plus"></i> Add Task</button>
+                        </div>
+                    `;
+                } else if (widget.type === 'habits') {
+                    html += `
+                        <div class="cfg-section">
+                            <label>Habits List</label>
+                            <div id="cfg-items-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+                            <button type="button" id="cfg-add-item" class="btn-secondary" style="margin-top:6px;"><i class="fas fa-plus"></i> Add Habit</button>
+                        </div>
+                    `;
+                } else if (widget.type === 'ticker' || widget.type === 'crypto') {
+                    html += `
+                        <div class="cfg-section">
+                            <label>Market Watchlist Items</label>
+                            <div id="cfg-items-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+                            <button type="button" id="cfg-add-item" class="btn-secondary" style="margin-top:6px;"><i class="fas fa-plus"></i> Add Asset</button>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="cfg-section">
+                            <label>Raw Data JSON</label>
+                            <textarea id="cfg-json" class="cfg-input" style="height:110px; font-family:var(--font-mono);">${JSON.stringify(widget.data || {}, null, 2)}</textarea>
+                        </div>
+                    `;
+                }
+
+                $body.innerHTML = html;
+
+                if (widget.type === 'links') {
+                    const $itemsList = document.getElementById('cfg-items-list');
+                    const links = widget.data.links || [];
+                    const renderLinks = () => {
+                        $itemsList.innerHTML = '';
+                        links.forEach((link, idx) => {
+                            const row = document.createElement('div');
+                            row.className = 'cfg-row';
+                            row.innerHTML = `
+                                <input type="text" class="cfg-input cfg-lbl" placeholder="Label" value="${link.label}">
+                                <input type="text" class="cfg-input cfg-url" placeholder="URL" value="${link.url}">
+                                <button type="button" class="btn-secondary" style="color:#ff5555; padding:6px 10px;"><i class="fas fa-trash"></i></button>
+                            `;
+                            row.querySelector('button').onclick = () => { links.splice(idx, 1); renderLinks(); };
+                            $itemsList.appendChild(row);
+                        });
+                    };
+                    renderLinks();
+                    document.getElementById('cfg-add-item').onclick = () => { links.push({ label: 'New Bookmark', url: 'https://' }); renderLinks(); };
+                } else if (widget.type === 'todo') {
+                    const $itemsList = document.getElementById('cfg-items-list');
+                    const items = widget.data.items || [];
+                    const renderTasks = () => {
+                        $itemsList.innerHTML = '';
+                        items.forEach((item, idx) => {
+                            const row = document.createElement('div');
+                            row.className = 'cfg-row';
+                            row.innerHTML = `
+                                <input type="text" class="cfg-input cfg-txt" placeholder="Task description" value="${item.text}">
+                                <button type="button" class="btn-secondary" style="color:#ff5555; padding:6px 10px;"><i class="fas fa-trash"></i></button>
+                            `;
+                            row.querySelector('button').onclick = () => { items.splice(idx, 1); renderTasks(); };
+                            $itemsList.appendChild(row);
+                        });
+                    };
+                    renderTasks();
+                    document.getElementById('cfg-add-item').onclick = () => { items.push({ id: Date.now(), text: 'New Task', done: false }); renderTasks(); };
+                } else if (widget.type === 'habits') {
+                    const $itemsList = document.getElementById('cfg-items-list');
+                    const habits = widget.data.habits || [];
+                    const renderHabits = () => {
+                        $itemsList.innerHTML = '';
+                        habits.forEach((h, idx) => {
+                            const row = document.createElement('div');
+                            row.className = 'cfg-row';
+                            row.innerHTML = `
+                                <input type="text" class="cfg-input cfg-txt" placeholder="Habit title" value="${h.title}">
+                                <input type="number" class="cfg-input cfg-streak" style="width:70px;" placeholder="Streak" value="${h.streak || 0}">
+                                <button type="button" class="btn-secondary" style="color:#ff5555; padding:6px 10px;"><i class="fas fa-trash"></i></button>
+                            `;
+                            row.querySelector('button').onclick = () => { habits.splice(idx, 1); renderHabits(); };
+                            $itemsList.appendChild(row);
+                        });
+                    };
+                    renderHabits();
+                    document.getElementById('cfg-add-item').onclick = () => { habits.push({ id: Date.now(), title: 'New Habit ⚡', done: false, streak: 0 }); renderHabits(); };
+                } else if (widget.type === 'ticker' || widget.type === 'crypto') {
+                    const $itemsList = document.getElementById('cfg-items-list');
+                    const assets = widget.data.watchlist || widget.data.items || [];
+                    const renderAssets = () => {
+                        $itemsList.innerHTML = '';
+                        assets.forEach((a, idx) => {
+                            const row = document.createElement('div');
+                            row.className = 'cfg-row';
+                            row.innerHTML = `
+                                <input type="text" class="cfg-input cfg-sym" style="width:90px;" placeholder="Symbol" value="${a.symbol}">
+                                <input type="text" class="cfg-input cfg-prc" placeholder="Price" value="${a.price}">
+                                <input type="text" class="cfg-input cfg-chg" style="width:80px;" placeholder="Change" value="${a.change}">
+                                <button type="button" class="btn-secondary" style="color:#ff5555; padding:6px 10px;"><i class="fas fa-trash"></i></button>
+                            `;
+                            row.querySelector('button').onclick = () => { assets.splice(idx, 1); renderAssets(); };
+                            $itemsList.appendChild(row);
+                        });
+                    };
+                    renderAssets();
+                    document.getElementById('cfg-add-item').onclick = () => { assets.push({ symbol: 'BTC', price: '$94,000', change: '+2.0%', up: true }); renderAssets(); };
+                }
+
+                $modal.hidden = false;
+                $modal.classList.add('open');
+
+                const closeModal = () => {
+                    $modal.classList.remove('open');
+                    $modal.hidden = true;
+                };
+
+                $close.onclick = closeModal;
+                $cancel.onclick = closeModal;
+
+                $save.onclick = () => {
+                    widget.customTitle = document.getElementById('cfg-title').value.trim();
+                    widget.fontSize = document.getElementById('cfg-fontsize').value;
+                    widget.shapeOverride = document.getElementById('cfg-shape').value;
+
+                    if (widget.type === 'links') {
+                        const lbls = $body.querySelectorAll('.cfg-lbl');
+                        const urls = $body.querySelectorAll('.cfg-url');
+                        const newLinks = [];
+                        lbls.forEach((lbl, idx) => {
+                            const l = lbl.value.trim();
+                            const u = urls[idx] ? urls[idx].value.trim() : '';
+                            if (l && u) newLinks.push({ label: l, url: u });
+                        });
+                        widget.data.links = newLinks;
+                    } else if (widget.type === 'clock') {
+                        const mEl = document.getElementById('cfg-clock-mode');
+                        const fEl = document.getElementById('cfg-clock-format');
+                        const dEl = document.getElementById('cfg-clock-showdate');
+                        if (mEl) widget.data.mode = mEl.value;
+                        if (fEl) widget.data.formatMode = fEl.value;
+                        if (dEl) widget.data.showDate = dEl.value === 'true';
+                    } else if (widget.type === 'search') {
+                        const sEl = document.getElementById('cfg-search-engine');
+                        if (sEl) widget.data.engine = sEl.value;
+                    } else if (widget.type === 'notes' || widget.type === 'scratchpad') {
+                        const txtEl = document.getElementById('cfg-text');
+                        if (txtEl) widget.data.text = txtEl.value;
+                    } else if (widget.type === 'quote') {
+                        const tEl = document.getElementById('cfg-quote-text');
+                        const aEl = document.getElementById('cfg-quote-author');
+                        if (tEl) widget.data.text = tEl.value;
+                        if (aEl) widget.data.author = aEl.value;
+                    } else if (widget.type === 'weather') {
+                        const cEl = document.getElementById('cfg-weather-city');
+                        const tpEl = document.getElementById('cfg-weather-temp');
+                        const cdEl = document.getElementById('cfg-weather-cond');
+                        if (cEl) widget.data.city = cEl.value;
+                        if (tpEl) widget.data.temp = tpEl.value;
+                        if (cdEl) widget.data.condition = cdEl.value;
+                    } else if (widget.type === 'pomodoro') {
+                        const wEl = document.getElementById('cfg-pomo-work');
+                        const bEl = document.getElementById('cfg-pomo-break');
+                        if (wEl) widget.data.workTime = parseInt(wEl.value, 10) || 25;
+                        if (bEl) widget.data.breakTime = parseInt(bEl.value, 10) || 5;
+                        widget.data.timeLeft = widget.data.workTime * 60;
+                    } else if (widget.type === 'ai') {
+                        const aiEl = document.getElementById('cfg-ai-engine');
+                        if (aiEl) widget.data.engine = aiEl.value;
+                    } else if (widget.type === 'todo') {
+                        const txts = $body.querySelectorAll('.cfg-txt');
+                        const newItems = [];
+                        txts.forEach(t => {
+                            const val = t.value.trim();
+                            if (val) newItems.push({ id: Date.now() + Math.random(), text: val, done: false });
+                        });
+                        widget.data.items = newItems;
+                    } else if (widget.type === 'habits') {
+                        const txts = $body.querySelectorAll('.cfg-txt');
+                        const streaks = $body.querySelectorAll('.cfg-streak');
+                        const newHabits = [];
+                        txts.forEach((t, idx) => {
+                            const val = t.value.trim();
+                            const stk = parseInt(streaks[idx]?.value, 10) || 0;
+                            if (val) newHabits.push({ id: Date.now() + idx, title: val, done: false, streak: stk });
+                        });
+                        widget.data.habits = newHabits;
+                    } else if (widget.type === 'ticker' || widget.type === 'crypto') {
+                        const syms = $body.querySelectorAll('.cfg-sym');
+                        const prcs = $body.querySelectorAll('.cfg-prc');
+                        const chgs = $body.querySelectorAll('.cfg-chg');
+                        const newAssets = [];
+                        syms.forEach((s, idx) => {
+                            const sym = s.value.trim();
+                            const prc = prcs[idx]?.value.trim() || '$0';
+                            const chg = chgs[idx]?.value.trim() || '0%';
+                            if (sym) newAssets.push({ symbol: sym, price: prc, change: chg, up: !chg.startsWith('-') });
+                        });
+                        if (widget.type === 'crypto') widget.data.watchlist = newAssets;
+                        else widget.data.items = newAssets;
+                    } else {
+                        const jEl = document.getElementById('cfg-json');
+                        if (jEl) {
+                            try { widget.data = JSON.parse(jEl.value); } catch { }
+                        }
+                    }
+
                     saveState();
                     reRenderWidget(id);
-                } else {
-                    const json = prompt(`Edit ${widget.type} data (JSON):`, JSON.stringify(widget.data, null, 2));
-                    if (json) {
-                        try {
-                            const parsed = JSON.parse(json);
-                            widget.data = parsed;
-                            saveState();
-                            reRenderWidget(id);
-                        } catch { }
-                    }
-                }
+                    closeModal();
+                };
             }
 
             // ============================================================
